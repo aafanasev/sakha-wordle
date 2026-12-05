@@ -1,4 +1,6 @@
-# Сахалыы Wordle
+# Буордулу
+
+<img src="public/logo.svg" alt="Ҕ" width="120" height="120" />
 
 https://wordle.afanasev.net - игра Wordle (вордл, буордулу) на якутском языке.
 
