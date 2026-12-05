@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## About the Project
 
-This is a Wordle clone localized for the **Yakut (Sakha) language** (`Сахалыы`). The game picks a daily 5-letter Yakut word and gives players 6 attempts to guess it. The UI strings are in Yakut; the codebase is in TypeScript + React.
+This is a Wordle clone localized for the **Yakut (Sakha) language** (`Сахалыы`), branded **Буордулу**. The game picks a daily 5-letter Yakut word and gives players 6 attempts to guess it. The UI strings are in Yakut; the codebase is in TypeScript + React.
+
+**Logo:** the letter Ҕ (Inter Bold, as outlines) in white on a `#3F84B1` rounded tile. `public/logo.svg` is the master. The 16 and 32 px images inside `public/favicon.ico` are pixel-aligned by hand (larger letter, stem snapped to whole pixels), so don't regenerate them by plainly downscaling the master.
 
 ## Commands
 
