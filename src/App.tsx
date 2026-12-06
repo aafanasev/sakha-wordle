@@ -194,15 +194,9 @@ function App() {
     <div className="flex flex-col min-h-full safe-area-inset max-w-7xl mx-auto sm:px-6 lg:px-8 md:flex-none">
       <div className="flex flex-row w-80 mx-auto items-center md:mb-8 mt-4">
         <h1
-          className="ml-2.5 flex grow items-center gap-2 text-xl font-bold dark:text-white"
+          className="text-xl ml-2.5 grow font-bold dark:text-white"
           title={GAME_DESC}
         >
-          <img
-            src={process.env.PUBLIC_URL + '/logo.svg'}
-            width={32}
-            height={32}
-            alt=""
-          />
           {GAME_TITLE}
         </h1>
         <InformationCircleIcon
