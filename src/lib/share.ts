@@ -21,7 +21,7 @@ export const vkStatus = (guesses: string[], lost: boolean) => {
       encodeURIComponent(window.location.origin) +
       '&title=' +
       encodeURIComponent(
-        `${GAME_TITLE} #буордулу #${solutionIndex} ${getStats(guesses, lost)}`
+        `${GAME_TITLE} #${solutionIndex} ${getStats(guesses, lost)} #буордулу`
       ),
     '_blank'
   )
