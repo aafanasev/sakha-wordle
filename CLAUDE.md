@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is a Wordle clone localized for the **Yakut (Sakha) language** (`Сахалыы`), branded **Буордулу**. The game picks a daily 5-letter Yakut word and gives players 6 attempts to guess it. The UI strings are in Yakut; the codebase is in TypeScript + React.
 
-**Logo:** the letter Ҕ (Inter Bold, as outlines) in white on a `#1886B5` rounded tile (corner radius 14% of the tile). The colour comes from a Display P3 screenshot converted to sRGB; read colours from screenshots through their colour profile, not as raw pixel values. `public/logo.svg` is the master. The 16 and 32 px images inside `public/favicon.ico` are pixel-aligned by hand (larger letter, stem snapped to whole pixels), so don't regenerate them by plainly downscaling the master.
+**Logo:** four game tiles in a 2×2 grid spelling С А Х А, in white Inter ExtraBold (as outlines) on green `#22c55e`, yellow `#eab308`, slate `#64748b` and green. The green and yellow are the game's own tile colours (Tailwind `green-500`, `yellow-500`). On a 32-unit grid the tiles are 15 wide with a gap of 2 and corners of 3. `public/logo.svg` is the master. Below 48 px the letters can't be read, so the 16 and 32 px images inside `public/favicon.ico` are the coloured squares alone, drawn on whole pixels; don't regenerate them by plainly downscaling the master. `apple-touch-icon.png` and `logo-maskable512.png` put the grid on a full white square, because iOS shows transparency as black and Android crops icons to its own shape.
 
 ## Commands
 
