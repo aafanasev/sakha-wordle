@@ -2,6 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer components {
+  /* A modal opened as a bottom sheet on phones: keep its last row clear of
+     the home indicator. Utilities such as sm:p-6 still override this. */
+  .sheet {
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 @layer utilities {
   /* Standalone PWA on iOS renders edge-to-edge: keep the header clear of the
      status bar and the keyboard clear of the home indicator and rounded

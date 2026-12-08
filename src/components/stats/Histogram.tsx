@@ -3,9 +3,11 @@ import { Progress } from './Progress'
 
 type Props = {
   gameStats: GameStats
+  // 1-based number of guesses today's game was won in, to highlight that row.
+  currentDayGuesses?: number
 }
 
-export const Histogram = ({ gameStats }: Props) => {
+export const Histogram = ({ gameStats, currentDayGuesses }: Props) => {
   const winDistribution = gameStats.winDistribution
   const maxValue = Math.max(...winDistribution) || 1
 
@@ -17,6 +19,7 @@ export const Histogram = ({ gameStats }: Props) => {
           index={i}
           size={90 * (value / maxValue)}
           label={String(value)}
+          isCurrentDayRow={currentDayGuesses === i + 1}
         />
       ))}
     </div>

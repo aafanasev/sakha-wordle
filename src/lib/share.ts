@@ -27,11 +27,13 @@ export const vkStatus = (guesses: string[], lost: boolean) => {
   )
 }
 
+export const canShareNatively = () =>
+  typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+
 export const shareStatus = (guesses: string[], lost: boolean) => {
   log('share')
-  navigator.share({
-    text: getText(guesses, lost),
-  })
+  // Rejects when the person closes the share sheet: nothing to do then.
+  navigator.share({ text: getText(guesses, lost) }).catch(() => {})
 }
 
 export const copyStatus = (guesses: string[], lost: boolean) => {

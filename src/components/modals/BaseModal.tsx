@@ -1,17 +1,25 @@
 import { Fragment } from 'react'
 import { Dialog, Transition } from '@headlessui/react'
 import { XCircleIcon } from '@heroicons/react/outline'
-import { X_URL } from '../../constants/settings'
-import { UserGroupIcon, MailIcon } from '@heroicons/react/outline'
+import classnames from 'classnames'
 
 type Props = {
   title: string
   children: React.ReactNode
   isOpen: boolean
   handleClose: () => void
+  // On phones, open as a scrollable sheet pinned to the bottom of the screen
+  // instead of a centred dialog. From the sm breakpoint up it is a dialog again.
+  isSheet?: boolean
 }
 
-export const BaseModal = ({ title, children, isOpen, handleClose }: Props) => {
+export const BaseModal = ({
+  title,
+  children,
+  isOpen,
+  handleClose,
+  isSheet = false,
+}: Props) => {
   return (
     <Transition.Root show={isOpen} as={Fragment}>
       <Dialog
@@ -19,7 +27,12 @@ export const BaseModal = ({ title, children, isOpen, handleClose }: Props) => {
         className="fixed z-10 inset-0 overflow-y-auto"
         onClose={handleClose}
       >
-        <div className="flex items-center justify-center min-h-screen py-10 px-4 text-center sm:block sm:p-0">
+        <div
+          className={classnames(
+            'flex justify-center min-h-screen text-center sm:block sm:p-0',
+            isSheet ? 'items-end' : 'items-center py-10 px-4'
+          )}
+        >
           <Transition.Child
             as={Fragment}
             enter="ease-out duration-300"
@@ -48,7 +61,14 @@ export const BaseModal = ({ title, children, isOpen, handleClose }: Props) => {
             leaveFrom="opacity-100 translate-y-0 sm:scale-100"
             leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
           >
-            <div className="inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-sm sm:w-full sm:p-6 dark:bg-gray-800">
+            <div
+              className={classnames(
+                'inline-block align-bottom bg-white px-4 pt-5 text-left shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-sm sm:w-full sm:p-6 sm:rounded-lg dark:bg-gray-800',
+                isSheet
+                  ? 'sheet w-full max-h-[92vh] overflow-y-auto rounded-t-2xl'
+                  : 'pb-4 overflow-hidden rounded-lg'
+              )}
+            >
               <div className="absolute right-4 top-4">
                 <XCircleIcon
                   className="h-6 w-6 cursor-pointer dark:stroke-white"
@@ -64,32 +84,6 @@ export const BaseModal = ({ title, children, isOpen, handleClose }: Props) => {
                     {title}
                   </Dialog.Title>
                   <div className="mt-2">{children}</div>
-                  <div className="text-left mt-4 text-xs text-gray-500 dark:text-gray-300">
-                    <p>
-                      <UserGroupIcon className="inline-flex h-4 w-4" /> Атын
-                      дьон X-ка кыайыылара{' '}
-                      <a
-                        href={X_URL}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-blue-500 dark:text-blue-300"
-                      >
-                        #буордулу
-                      </a>
-                    </p>
-                    <p className="mt-2">
-                      <MailIcon className="inline-flex h-4 w-4" /> Оонньуу
-                      оҥорооччулардыын{' '}
-                      <a
-                        href="https://forms.gle/bhv7rpYjsgTdcR7s5"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-blue-500 dark:text-blue-300"
-                      >
-                        санааҕытын үллэстиҥ
-                      </a>
-                    </p>
-                  </div>
                 </div>
               </div>
             </div>
