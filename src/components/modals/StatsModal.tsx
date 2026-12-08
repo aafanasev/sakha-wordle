@@ -13,7 +13,8 @@ import { getDefinition } from '../../lib/definitions'
 import { solution, solutionIndex, tomorrow } from '../../lib/words'
 import { BaseModal } from './BaseModal'
 import { XIcon } from '../icons/XIcon'
-import { ShareIcon, DuplicateIcon } from '@heroicons/react/outline'
+import { ShareIcon } from '@heroicons/react/outline'
+import { CommunityLinks } from '../links/CommunityLinks'
 import {
   GAME_TITLE,
   STATISTICS_TITLE,
@@ -22,7 +23,6 @@ import {
   ANSWER_TEXT,
   X_TEXT,
   SHARE_TEXT,
-  COPY_TEXT,
 } from '../../constants/strings'
 
 type Props = {
@@ -111,6 +111,7 @@ export const StatsModal = ({
         handleClose={handleClose}
       >
         {personalStats || <StatBar gameStats={gameStats} />}
+        <CommunityLinks />
       </BaseModal>
     )
   }
@@ -139,12 +140,8 @@ export const StatsModal = ({
             }
           }}
         >
-          {nativeShare ? (
-            <ShareIcon className="h-5 w-5" aria-hidden="true" />
-          ) : (
-            <DuplicateIcon className="h-5 w-5" aria-hidden="true" />
-          )}
-          {nativeShare ? SHARE_TEXT : COPY_TEXT}
+          <ShareIcon className="h-5 w-5" aria-hidden="true" />
+          {SHARE_TEXT}
         </button>
         <button
           type="button"
@@ -169,6 +166,7 @@ export const StatsModal = ({
       </p>
 
       {personalStats}
+      <CommunityLinks />
     </BaseModal>
   )
 }
