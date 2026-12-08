@@ -1,3 +1,4 @@
+import { CommunityLinks } from '../links/CommunityLinks'
 import { Cell } from '../grid/Cell'
 import { BaseModal } from './BaseModal'
 
@@ -50,6 +51,10 @@ export const InfoModal = ({ isOpen, handleClose }: Props) => {
       <p className="text-sm text-gray-500 dark:text-gray-300">
         "Ч" буукуба тылга ханна да суох.
       </p>
+
+      <div className="mt-6">
+        <CommunityLinks />
+      </div>
     </BaseModal>
   )
 }
