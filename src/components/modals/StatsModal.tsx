@@ -118,7 +118,6 @@ export const StatsModal = ({
       title={`${GAME_TITLE} №${solutionIndex}`}
       isOpen={isOpen}
       handleClose={handleClose}
-      isSheet={true}
     >
       <WordCard isGameLost={isGameLost} />
 
