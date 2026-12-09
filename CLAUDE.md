@@ -29,7 +29,8 @@ npm test -- --testPathPattern=App.test
 All game logic lives in `src/App.tsx` (a single stateful component). There is no Redux or global state management — everything is local React state passed down as props.
 
 **Key data flow:**
-- `src/constants/wordlist.ts` — the answer word list (daily word is derived from epoch offset)
+- `src/constants/wordlist.ts` — `ANSWERS`, the answer words mapped to their definitions; `WORDS` is its keys in order (daily word is derived from epoch offset)
+- `src/lib/definitions.ts` — `getDefinition()` for the result screen's word card
 - `src/constants/validGuesses.ts` — additional accepted guesses that aren't answers
 - `src/lib/words.ts` — `getWordOfDay()` selects today's solution by index from the word list; epoch is January 1, 2022
 - `src/lib/statuses.ts` — `getGuessStatuses()` / `getStatuses()` compute per-character `CharStatus` (`absent` | `present` | `correct`)
@@ -53,4 +54,4 @@ All game logic lives in `src/App.tsx` (a single stateful component). There is no
 
 ## Adding New Words
 
-Edit `src/constants/wordlist.ts` to add answer words and `src/constants/validGuesses.ts` for additional accepted-but-not-answer words. Words must be exactly 5 characters (Yakut alphabet).
+Add answer words to `ANSWERS` in `src/constants/wordlist.ts`, each with its definition (an empty string shows no definition). Append new words at the end: the key order is the daily schedule, so inserting or removing a word changes every later day's word. Use `src/constants/validGuesses.ts` for additional accepted-but-not-answer words. Words must be exactly 5 characters (Yakut alphabet).
