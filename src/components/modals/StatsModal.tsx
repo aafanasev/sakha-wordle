@@ -9,7 +9,7 @@ import {
   copyStatus,
   canShareNatively,
 } from '../../lib/share'
-import { getDefinition } from '../../lib/definitions'
+import { DEFINITIONS } from '../../constants/definitions'
 import { solution, solutionIndex, tomorrow } from '../../lib/words'
 import { BaseModal } from './BaseModal'
 import { XIcon } from '../icons/XIcon'
@@ -42,7 +42,7 @@ const SectionTitle = ({ children }: { children: React.ReactNode }) => (
 )
 
 const WordCard = ({ isGameLost }: { isGameLost: boolean }) => {
-  const definition = getDefinition(solution)
+  const definition = DEFINITIONS[solution.toLowerCase()]
   return (
     <div className="mt-3 mb-4">
       {isGameLost && <SectionTitle>{ANSWER_TEXT}</SectionTitle>}
