@@ -1,4 +1,6 @@
-import { DEFINITIONS, Definition } from '../constants/definitions'
+import { DEFINITIONS } from '../constants/definitions'
 
-export const getDefinition = (word: string): Definition | undefined =>
-  DEFINITIONS[word.toLowerCase()]
+// The definition of an answer word, or undefined if it has none (no entry or
+// an empty string).
+export const getDefinition = (word: string): string | undefined =>
+  DEFINITIONS[word.toLowerCase()] || undefined
