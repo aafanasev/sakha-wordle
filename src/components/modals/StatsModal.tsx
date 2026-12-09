@@ -63,12 +63,7 @@ const WordCard = ({ isGameLost }: { isGameLost: boolean }) => {
       </div>
       {definition && (
         <p className="mt-3 text-sm text-gray-700 dark:text-gray-200">
-          {definition.pos && (
-            <span className="italic text-gray-500 dark:text-gray-400">
-              {definition.pos}{' '}
-            </span>
-          )}
-          {definition.def}
+          {definition}
         </p>
       )}
     </div>
