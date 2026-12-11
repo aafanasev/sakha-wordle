@@ -5,9 +5,9 @@
 // needs no network. CRA builds it with Workbox, for production only, and fills
 // self.__WB_MANIFEST with every file of the build and its revision.
 //
-// A new version takes over only when the page asks for it (see
-// lib/serviceWorker.ts), never on its own: the page decides whether a reload
-// is safe.
+// A new version takes over when the page asks for it (see lib/serviceWorker.ts),
+// which decides whether a reload is safe, or once the last tab of the old
+// version closes; lib/words.ts then keeps a started puzzle's word.
 
 import { createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'

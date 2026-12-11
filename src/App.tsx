@@ -26,7 +26,12 @@ import {
   REVEAL_TIME_MS,
 } from './constants/settings'
 import { log } from './lib/analytics'
-import { isWordInWordList, isWinningWord, solution } from './lib/words'
+import {
+  isWordInWordList,
+  isWinningWord,
+  solution,
+  solutionIndex,
+} from './lib/words'
 import { addStatsForCompletedGame, loadStats } from './lib/stats'
 import {
   loadGameStateFromLocalStorage,
@@ -64,7 +69,10 @@ function App() {
   const [isRevealing, setIsRevealing] = useState(false)
   const [guesses, setGuesses] = useState<string[]>(() => {
     const loaded = loadGameStateFromLocalStorage()
-    if (loaded?.solution !== solution) {
+    if (
+      loaded?.solution !== solution ||
+      (loaded.day !== undefined && loaded.day !== solutionIndex)
+    ) {
       return []
     }
     const gameWasWon = loaded.guesses.includes(solution)
@@ -105,7 +113,7 @@ function App() {
   }
 
   useEffect(() => {
-    saveGameStateToLocalStorage({ guesses, solution })
+    saveGameStateToLocalStorage({ guesses, solution, day: solutionIndex })
   }, [guesses])
 
   useEffect(() => {
