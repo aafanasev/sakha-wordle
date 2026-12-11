@@ -55,3 +55,5 @@ All game logic lives in `src/App.tsx` (a single stateful component). There is no
 ## Adding New Words
 
 Add answer words to `ANSWERS` in `src/constants/wordlist.ts`, each with its definition (an empty string shows no definition). Append new words at the end: the key order is the daily schedule, so inserting or removing a word changes every later day's word. Use `src/constants/validGuesses.ts` for additional accepted-but-not-answer words. Words must be exactly 5 characters (Yakut alphabet).
+
+`data/` holds candidates, not part of the app. `5LetterWords.ts` and `6LetterWords.ts` map every 5- and 6-letter headword of «Саха тылын быһаарыылаах тылдьыта» that the keyboard can type to its attribution (part of speech and usage labels) and definition. `5LetterCandidates.ts` holds their nouns that are in neither 5-letter list, and `6LetterCandidates.ts` all their nouns. Copy chosen words into `src/constants`; keep these lists out of `src`.
