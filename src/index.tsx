@@ -5,6 +5,7 @@ import App from './App'
 import reportWebVitals from './reportWebVitals'
 import { loadGameStateFromLocalStorage } from './lib/localStorage'
 import { reportLoadTimings } from './lib/performance'
+import { registerServiceWorker } from './lib/serviceWorker'
 
 // Read before the first render, which saves the game state.
 const returning = loadGameStateFromLocalStorage() !== null
@@ -17,6 +18,7 @@ ReactDOM.render(
 )
 
 reportLoadTimings(returning)
+registerServiceWorker()
 
 // If you want to start measuring performance in your app, pass a function
 // to log results (for example: reportWebVitals(console.log))

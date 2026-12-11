@@ -33,6 +33,7 @@ import {
   saveGameStateToLocalStorage,
 } from './lib/localStorage'
 import { useWakeLock } from './hooks/useWakeLock'
+import { noteInput } from './lib/serviceWorker'
 
 import './App.css'
 
@@ -133,6 +134,7 @@ function App() {
       guesses.length < MAX_CHALLENGES &&
       !isGameWon
     ) {
+      noteInput()
       setCurrentGuess(`${currentGuess}${value}`)
     }
   }
