@@ -10,7 +10,7 @@ import { WORDS } from './constants/wordlist5'
 import { VALID_GUESSES } from './constants/validGuesses5'
 import { WORDS_6 } from './constants/wordlist6'
 import { VALID_GUESSES_6 } from './constants/validGuesses6'
-import { GAMES } from './lib/words'
+import { getGame, getWordOfDay } from './lib/words'
 
 const ALL_WORDS = [...WORDS, ...VALID_GUESSES, ...WORDS_6, ...VALID_GUESSES_6]
 
@@ -118,11 +118,11 @@ test('the mode switch shows the board and keeps the game of each mode', () => {
   expect(localStorage.getItem('mode')).toBe('6')
   expect(JSON.parse(localStorage.getItem('gameState6')!)).toEqual({
     guesses: [],
-    solution: GAMES[6].solution,
+    solution: getGame(6).solution,
   })
   expect(JSON.parse(localStorage.getItem('gameState')!)).toEqual({
     guesses: [WORDS[0].toUpperCase()],
-    solution: GAMES[5].solution,
+    solution: getGame(5).solution,
   })
 
   // the last mode played opens next time
@@ -130,6 +130,29 @@ test('the mode switch shows the board and keeps the game of each mode', () => {
   window.history.replaceState(null, '', '/')
   render(<App />)
   expect(cellsInRow()).toBe(6)
+
+  localStorage.clear()
+  window.history.replaceState(null, '', '/')
+  jest.useRealTimers()
+})
+
+test('a board opened after midnight gets the new word', () => {
+  jest.useFakeTimers('modern')
+  localStorage.clear()
+  window.history.replaceState(null, '', '/')
+  jest.setSystemTime(new Date(2027, 0, 10, 23, 59))
+  render(<App />)
+
+  // the tab stays open overnight, then switches mode
+  jest.setSystemTime(new Date(2027, 0, 11, 0, 1))
+  fireEvent.click(screen.getByTitle(MODE_OPTION_TEXT(6)))
+  const nextDay = getWordOfDay(6, Date.now())
+  expect(JSON.parse(localStorage.getItem('gameState6')!).solution).toBe(
+    nextDay.solution
+  )
+  expect(nextDay.solution).not.toBe(
+    getWordOfDay(6, new Date(2027, 0, 10, 23, 59).valueOf()).solution
+  )
 
   localStorage.clear()
   window.history.replaceState(null, '', '/')

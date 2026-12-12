@@ -26,7 +26,7 @@ import {
   REVEAL_TIME_MS,
 } from './constants/settings'
 import { log } from './lib/analytics'
-import { GAMES, Mode } from './lib/words'
+import { getGame, Mode } from './lib/words'
 import { addStatsForCompletedGame, loadStats } from './lib/stats'
 import {
   loadGameStateFromLocalStorage,
@@ -57,7 +57,8 @@ export const Game = ({
   isVibrationOn,
   handleVibration,
 }: Props) => {
-  const game = GAMES[mode]
+  // Resolved once, when the board opens.
+  const [game] = useState(() => getGame(mode))
   const { solution, wordLength } = game
 
   const [currentGuess, setCurrentGuess] = useState('')

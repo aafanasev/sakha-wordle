@@ -13,8 +13,8 @@ type ModeConfig = {
   answers: Record<string, string>
   words: string[]
   validGuesses: string[]
-  // Local midnight of the schedule's first day.
-  epoch: string
+  // The schedule's first day, [year, month (1-12), day], in local time.
+  epoch: [number, number, number]
   // The number the first day is shown with.
   firstNumber: number
 }
@@ -24,7 +24,7 @@ const MODE_CONFIGS: Record<Mode, ModeConfig> = {
     answers: ANSWERS,
     words: WORDS,
     validGuesses: VALID_GUESSES,
-    epoch: 'January 1, 2022 00:00:00',
+    epoch: [2022, 1, 1],
     firstNumber: 0,
   },
   6: {
@@ -33,7 +33,7 @@ const MODE_CONFIGS: Record<Mode, ModeConfig> = {
     validGuesses: VALID_GUESSES_6,
     // Launch day: the first word of wordlist6 is №1 on this day. Days
     // before it show that word too.
-    epoch: 'December 14, 2026 00:00:00',
+    epoch: [2026, 12, 14],
     firstNumber: 1,
   },
 }
@@ -53,23 +53,54 @@ export type Game = {
   getDefinition: (word: string) => string | undefined
 }
 
+// Days between two local calendar dates. Counting in UTC keeps every day
+// 24 hours long, so a change to or from daylight saving time doesn't move
+// the change of word away from local midnight.
+const calendarDaysSince = (
+  [year, month, day]: [number, number, number],
+  date: Date
+) =>
+  Math.round(
+    (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
+      Date.UTC(year, month - 1, day)) /
+      MS_IN_DAY
+  )
+
 export const getWordOfDay = (mode: Mode, now = Date.now()) => {
   const { words, epoch, firstNumber } = MODE_CONFIGS[mode]
-  const epochMs = new Date(epoch).valueOf()
-  const day = Math.floor((now - epochMs) / MS_IN_DAY)
-  const index = Math.max(day, 0)
+  const today = new Date(now)
+  const index = Math.max(calendarDaysSince(epoch, today), 0)
 
   return {
     solution: words[index % words.length].toUpperCase(),
     solutionIndex: index + firstNumber,
-    tomorrow: (day + 1) * MS_IN_DAY + epochMs,
+    // The next local midnight.
+    tomorrow: new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() + 1
+    ).valueOf(),
   }
 }
 
-const createGame = (mode: Mode): Game => {
-  const { answers, words, validGuesses } = MODE_CONFIGS[mode]
-  const wordSet = new Set([...words, ...validGuesses])
-  const { solution, solutionIndex, tomorrow } = getWordOfDay(mode)
+// Built once per mode, on first use.
+const wordSets: Partial<Record<Mode, Set<string>>> = {}
+
+const getWordSet = (mode: Mode) => {
+  let wordSet = wordSets[mode]
+  if (!wordSet) {
+    const { words, validGuesses } = MODE_CONFIGS[mode]
+    wordSet = wordSets[mode] = new Set([...words, ...validGuesses])
+  }
+  return wordSet
+}
+
+// A mode's game for the day it is at `now`: call it when a board opens, so a
+// tab left open overnight gets the new word when it switches mode.
+export const getGame = (mode: Mode, now = Date.now()): Game => {
+  const { answers } = MODE_CONFIGS[mode]
+  const wordSet = getWordSet(mode)
+  const { solution, solutionIndex, tomorrow } = getWordOfDay(mode, now)
 
   return {
     mode,
@@ -83,11 +114,6 @@ const createGame = (mode: Mode): Game => {
     // answer word, or an empty string).
     getDefinition: (word) => answers[word.toLowerCase()] || undefined,
   }
-}
-
-export const GAMES: Record<Mode, Game> = {
-  5: createGame(5),
-  6: createGame(6),
 }
 
 export const parseMode = (value: string | null | undefined) =>
