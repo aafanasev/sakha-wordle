@@ -18,7 +18,7 @@ test('a 6-letter result names its mode and links to the site', () => {
   copyStatus(game, [game.solution], false)
   const text: string = writeText.mock.calls[0][0]
 
-  expect(text.startsWith(`Буордулу 6 #${game.solutionIndex} 1/6\n`)).toBe(true)
+  expect(text.startsWith(`Буордулу (6) #${game.solutionIndex} 1/6\n`)).toBe(true)
   expect(text.endsWith(`\n${window.location.origin}`)).toBe(true)
 })
 

@@ -44,7 +44,7 @@ export const copyStatus = (game: Game, guesses: string[], lost: boolean) => {
 // The modes number their puzzles separately, so a 6-letter result names
 // its mode. The link stays the site itself, which opens the 5-letter mode.
 const getHeading = (game: Game) =>
-  `${GAME_TITLE}${game.mode === 6 ? ' 6' : ''} #${game.solutionIndex}`
+  `${GAME_TITLE}${game.mode === 6 ? ' (6)' : ''} #${game.solutionIndex}`
 
 const getStats = (guesses: string[], lost: boolean) => {
   return `${lost ? 'X' : guesses.length}/6`
