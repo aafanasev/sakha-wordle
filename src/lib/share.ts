@@ -21,10 +21,7 @@ export const vkStatus = (game: Game, guesses: string[], lost: boolean) => {
       encodeURIComponent(window.location.origin) +
       '&title=' +
       encodeURIComponent(
-        `${GAME_TITLE} #${game.solutionIndex} ${getStats(
-          guesses,
-          lost
-        )} #буордулу`
+        `${getHeading(game)} ${getStats(guesses, lost)} #буордулу`
       ),
     '_blank'
   )
@@ -44,13 +41,18 @@ export const copyStatus = (game: Game, guesses: string[], lost: boolean) => {
   navigator.clipboard.writeText(getText(game, guesses, lost))
 }
 
+// The modes number their puzzles separately, so a 6-letter result names
+// its mode. The link stays the site itself, which opens the 5-letter mode.
+const getHeading = (game: Game) =>
+  `${GAME_TITLE}${game.mode === 6 ? ' 6' : ''} #${game.solutionIndex}`
+
 const getStats = (guesses: string[], lost: boolean) => {
   return `${lost ? 'X' : guesses.length}/6`
 }
 
 const getText = (game: Game, guesses: string[], lost: boolean) => {
   return (
-    `${GAME_TITLE} #${game.solutionIndex} ${getStats(guesses, lost)}\n\n` +
+    `${getHeading(game)} ${getStats(guesses, lost)}\n\n` +
     generateEmojiGrid(guesses, game.solution) +
     `\n\n#буордулу\n\n${window.location.origin}`
   )
