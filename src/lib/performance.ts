@@ -4,12 +4,18 @@ import { firebaseApp } from './firebase'
 // (Performance in the Firebase console). Its page load trace records LCP, INP,
 // CLS and FCP on its own, but can't be split by anything of ours. The app_start
 // trace adds the time until the board is rendered, split by how main.js was
-// fetched and by whether the player has opened the game before.
+// fetched (by the service worker, or by the browser itself) and by whether the
+// player has opened the game before.
 
 // Only the live site reports, so that development doesn't mix into the numbers.
 const PRODUCTION_HOSTNAME = 'wordle.afanasev.net'
 
-export type ScriptSource = 'cache' | 'revalidated' | 'network' | 'unknown'
+export type ScriptSource =
+  | 'worker'
+  | 'cache'
+  | 'revalidated'
+  | 'network'
+  | 'unknown'
 
 // How the browser got a script: from its cache without asking the server,
 // from its cache after the server answered 304 Not Modified, or downloaded.
@@ -46,6 +52,9 @@ export const reportLoadTimings = (returning: boolean) => {
   if (window.location.hostname !== PRODUCTION_HOSTNAME) {
     return
   }
+  // A page the service worker controls got all of its files from it.
+  const servedByWorker =
+    'serviceWorker' in navigator && navigator.serviceWorker.controller !== null
 
   // The SDK loads after the page has, so that it doesn't slow down the load it
   // measures. It still gets the earlier timings, which the browser keeps.
@@ -57,7 +66,9 @@ export const reportLoadTimings = (returning: boolean) => {
           performance.timeOrigin || Date.now() - performance.now()
         trace(perf, 'app_start').record(navigationStart, renderedAt, {
           attributes: {
-            main_js: getScriptSource(findMainScript()),
+            main_js: servedByWorker
+              ? 'worker'
+              : getScriptSource(findMainScript()),
             returning: returning ? 'yes' : 'no',
           },
         })

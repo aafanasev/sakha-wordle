@@ -1,0 +1,98 @@
+import { createUpdater, hasStartedToday } from './serviceWorker'
+
+const TODAY = 1804
+
+describe('hasStartedToday', () => {
+  test('a new player has not started', () => {
+    expect(hasStartedToday(null, false, TODAY, TODAY)).toBe(false)
+  })
+
+  test("yesterday's guesses don't count", () => {
+    const stored = { guesses: ['САХАЛ'], solution: 'ЭРЧИМ', day: TODAY - 1 }
+    expect(hasStartedToday(stored, false, TODAY, TODAY)).toBe(false)
+  })
+
+  test('a page opened today has not started until a guess or a letter', () => {
+    const stored = { guesses: [], solution: 'ТӨРҮТ', day: TODAY }
+    expect(hasStartedToday(stored, false, TODAY, TODAY)).toBe(false)
+  })
+
+  test("a guess for today's puzzle has started", () => {
+    const stored = { guesses: ['САХАЛ'], solution: 'ТӨРҮТ', day: TODAY }
+    expect(hasStartedToday(stored, false, TODAY, TODAY)).toBe(true)
+  })
+
+  test('a letter typed has started', () => {
+    expect(hasStartedToday(null, true, TODAY, TODAY)).toBe(true)
+  })
+
+  test("a page left open overnight hasn't started today's puzzle", () => {
+    const stored = { guesses: ['САХАЛ'], solution: 'ЭРЧИМ', day: TODAY - 1 }
+    expect(hasStartedToday(stored, true, TODAY - 1, TODAY)).toBe(false)
+  })
+})
+
+describe('createUpdater', () => {
+  let playing: boolean
+  let reload: jest.Mock
+  let updater: ReturnType<typeof createUpdater>
+  const worker = () => ({ postMessage: jest.fn() })
+
+  beforeEach(() => {
+    playing = false
+    reload = jest.fn()
+    updater = createUpdater(() => playing, reload)
+  })
+
+  test('a new version takes over and reloads before the player starts', () => {
+    const next = worker()
+    updater.onWaiting(next)
+    expect(next.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
+    updater.onControllerChange()
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  test('a new version waits while the player is playing', () => {
+    playing = true
+    const next = worker()
+    updater.onWaiting(next)
+    expect(next.postMessage).not.toHaveBeenCalled()
+  })
+
+  test('a reload deferred by typing during activation happens on a later resume', () => {
+    updater.onWaiting(worker())
+    playing = true // a letter typed while the new version activates
+    updater.onControllerChange()
+    updater.onResume()
+    expect(reload).not.toHaveBeenCalled()
+
+    playing = false // the next day
+    updater.onResume()
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  test('a deferred reload does not block a later release', () => {
+    updater.onWaiting(worker())
+    playing = true
+    updater.onControllerChange()
+
+    playing = false
+    const later = worker()
+    updater.onWaiting(later)
+    expect(later.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
+    // Not until the later version has taken over, so that it reloads once.
+    updater.onResume()
+    expect(reload).not.toHaveBeenCalled()
+    updater.onControllerChange()
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  test('a version that another tab activated reloads this tab when safe', () => {
+    playing = true
+    updater.onControllerChange()
+    expect(reload).not.toHaveBeenCalled()
+    playing = false
+    updater.onResume()
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+})

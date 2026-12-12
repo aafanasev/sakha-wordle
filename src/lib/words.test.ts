@@ -1,4 +1,4 @@
-import { getWordOfDay } from './words'
+import { getWordOfDay, resumeStartedPuzzle } from './words'
 import { WORDS_6 } from '../constants/wordlist6'
 
 // Run with TZ set to a zone with daylight saving time (such as
@@ -36,4 +36,27 @@ test('the 5-letter numbers still count days from January 1, 2022', () => {
   expect(
     getWordOfDay(5, new Date(2026, 11, 12, 12).valueOf()).solutionIndex
   ).toBe(1806)
+})
+
+describe('resumeStartedPuzzle', () => {
+  test('a started puzzle keeps its word for the rest of its day', () => {
+    const stored = { guesses: ['САХАЛ'], solution: 'ЭРЧИМ', day: 1806 }
+    expect(resumeStartedPuzzle('ТӨРҮТ', 1806, stored)).toBe('ЭРЧИМ')
+  })
+
+  test("a puzzle opened but not started takes today's word", () => {
+    const stored = { guesses: [], solution: 'ЭРЧИМ', day: 1806 }
+    expect(resumeStartedPuzzle('ТӨРҮТ', 1806, stored)).toBe('ТӨРҮТ')
+  })
+
+  test("another day's puzzle takes today's word", () => {
+    const stored = { guesses: ['САХАЛ'], solution: 'ЭРЧИМ', day: 1805 }
+    expect(resumeStartedPuzzle('ТӨРҮТ', 1806, stored)).toBe('ТӨРҮТ')
+  })
+
+  test("a state saved without its day takes today's word", () => {
+    const stored = { guesses: ['САХАЛ'], solution: 'ЭРЧИМ' }
+    expect(resumeStartedPuzzle('ТӨРҮТ', 1806, stored)).toBe('ТӨРҮТ')
+    expect(resumeStartedPuzzle('ТӨРҮТ', 1806, null)).toBe('ТӨРҮТ')
+  })
 })

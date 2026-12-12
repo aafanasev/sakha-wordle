@@ -27,6 +27,7 @@ import {
 } from './constants/settings'
 import { log } from './lib/analytics'
 import { getGame, Mode } from './lib/words'
+import { noteBoard, noteInput } from './lib/serviceWorker'
 import { addStatsForCompletedGame, loadStats } from './lib/stats'
 import {
   loadGameStateFromLocalStorage,
@@ -73,7 +74,10 @@ export const Game = ({
   const [isRevealing, setIsRevealing] = useState(false)
   const [guesses, setGuesses] = useState<string[]>(() => {
     const loaded = loadGameStateFromLocalStorage(mode)
-    if (loaded?.solution !== solution) {
+    if (
+      loaded?.solution !== solution ||
+      (loaded.day !== undefined && loaded.day !== game.solutionIndex)
+    ) {
       return []
     }
     const gameWasWon = loaded.guesses.includes(solution)
@@ -91,8 +95,15 @@ export const Game = ({
   useWakeLock(!isGameWon && !isGameLost)
 
   useEffect(() => {
-    saveGameStateToLocalStorage({ guesses, solution }, mode)
-  }, [guesses, solution, mode])
+    saveGameStateToLocalStorage(
+      { guesses, solution, day: game.solutionIndex },
+      mode
+    )
+  }, [guesses, solution, mode, game])
+
+  // The service worker reloads into a new version only while this board's
+  // puzzle hasn't started.
+  useEffect(() => noteBoard(mode, game.solutionIndex), [mode, game])
 
   useEffect(() => {
     // Cleared on unmount, so a switch of mode does not open the other
@@ -130,6 +141,7 @@ export const Game = ({
       guesses.length < MAX_CHALLENGES &&
       !isGameWon
     ) {
+      noteInput()
       setCurrentGuess(`${currentGuess}${value}`)
     }
   }

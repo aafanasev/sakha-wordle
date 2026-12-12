@@ -38,6 +38,7 @@ npm test -- --testPathPattern=App.test
 - `src/lib/statuses.ts` — `getGuessStatuses(guess, solution)` / `getStatuses(guesses, solution)` compute per-character `CharStatus` (`absent` | `present` | `correct`)
 - `src/lib/stats.ts` + `src/lib/localStorage.ts` — persistence of game state and statistics in `localStorage`
 - `src/lib/analytics.ts` — Firebase Analytics wrapper (`log(eventName, params?)`)
+- `src/lib/performance.ts` — real players' load timings for Firebase Performance Monitoring, sent from the live site only; the `app_start` trace's `main_js` attribute says how `main.js` was fetched (`worker`, `cache`, `revalidated`, `network`)
 - `src/constants/settings.ts` — game constants (`MAX_CHALLENGES=6`, timing values); the word length is the mode
 - `src/constants/strings.ts` — all UI strings in Yakut; edit here for any copy changes
 
@@ -54,6 +55,28 @@ npm test -- --testPathPattern=App.test
 - `mode` — the last mode played (`5` | `6`)
 
 **Deployment:** The production build is committed to `/docs` and served via GitHub Pages. Run `npm run pack` to rebuild it.
+
+## Service worker
+
+`src/service-worker.ts` caches the whole build, so that a return visit loads with no network. CRA builds it with Workbox into `service-worker.js`, for production only. `src/lib/serviceWorker.ts` registers it and decides when a new version takes over. The answer lists have wrapped around, so adding a word changes today's word, and a player must not play today's game on an outdated copy. A new version therefore takes over, with a reload, only while the board on screen hasn't started today's puzzle (no guess saved for it, no letter typed); otherwise it waits until that is safe, on a later visit or when the app comes back to the foreground. A new version also takes over once the last tab of the old one closes, so the saved game records its puzzle number (`day`), and `getGame` keeps a started puzzle's word for the rest of that day, in each mode.
+
+- Never rename `service-worker.js`: browsers look for new versions at that address.
+- `npm start` doesn't register it. To try it, serve `build/` on localhost, for example `python3 -m http.server -d build`, and use Chrome DevTools → Application → Service workers.
+- **To switch it off** after a bad release: delete `src/service-worker.ts`, put the code below in `public/service-worker.js`, then `npm run pack` and push. Each player's browser installs it on their next visit; it deletes the cache, removes itself and reloads the page, which then loads from the network as before.
+
+```js
+self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+      .then(() => self.registration.unregister())
+      .then(() => self.clients.matchAll())
+      .then((clients) => clients.forEach((client) => client.navigate(client.url)))
+  )
+})
+```
 
 ## Adding New Words
 

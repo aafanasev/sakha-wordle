@@ -119,10 +119,12 @@ test('the mode switch shows the board and keeps the game of each mode', () => {
   expect(JSON.parse(localStorage.getItem('gameState6')!)).toEqual({
     guesses: [],
     solution: getGame(6).solution,
+    day: getGame(6).solutionIndex,
   })
   expect(JSON.parse(localStorage.getItem('gameState')!)).toEqual({
     guesses: [WORDS[0].toUpperCase()],
     solution: getGame(5).solution,
+    day: getGame(5).solutionIndex,
   })
 
   // the last mode played opens next time
@@ -157,6 +159,27 @@ test('a board opened after midnight gets the new word', () => {
   localStorage.clear()
   window.history.replaceState(null, '', '/')
   jest.useRealTimers()
+})
+
+test('a started puzzle keeps its word when a new version has another word for today', () => {
+  localStorage.clear()
+  window.history.replaceState(null, '', '/')
+  const today = getGame(5)
+  // Saved by a version whose list gave today another word.
+  const saved = {
+    guesses: [WORDS[0].toUpperCase()],
+    solution: WORDS.find(
+      (word) => word.toUpperCase() !== today.solution
+    )!.toUpperCase(),
+    day: today.solutionIndex,
+  }
+  localStorage.setItem('gameState', JSON.stringify(saved))
+
+  const { unmount } = render(<App />)
+  expect(JSON.parse(localStorage.getItem('gameState')!)).toEqual(saved)
+
+  unmount()
+  localStorage.clear()
 })
 
 test('vibration is on by default and can be turned off', () => {

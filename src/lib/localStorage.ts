@@ -7,9 +7,12 @@ const modeKey = (key: string, mode: Mode) =>
 
 const gameStateKey = 'gameState'
 
-type StoredGameState = {
+export type StoredGameState = {
   guesses: string[]
   solution: string
+  // The puzzle number (solutionIndex); missing in states saved before it was
+  // added.
+  day?: number
 }
 
 export const saveGameStateToLocalStorage = (

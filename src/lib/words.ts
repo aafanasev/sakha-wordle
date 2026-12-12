@@ -2,6 +2,7 @@ import { ANSWERS, WORDS } from '../constants/wordlist5'
 import { VALID_GUESSES } from '../constants/validGuesses5'
 import { ANSWERS_6, WORDS_6 } from '../constants/wordlist6'
 import { VALID_GUESSES_6 } from '../constants/validGuesses6'
+import { loadGameStateFromLocalStorage, StoredGameState } from './localStorage'
 
 // The number of letters of the day's word. Each mode has its own word of
 // the day, schedule, saved game and statistics.
@@ -95,12 +96,32 @@ const getWordSet = (mode: Mode) => {
   return wordSet
 }
 
+// A puzzle the player has started keeps its word for the rest of its day. A
+// new version of the app can have a different word for today, as the answer
+// list has wrapped around and adding a word moves every day's word, and it can
+// take over mid-day, for instance when the player closes the game (see
+// lib/serviceWorker.ts).
+export const resumeStartedPuzzle = (
+  solution: string,
+  solutionIndex: number,
+  stored: StoredGameState | null
+) =>
+  stored?.day === solutionIndex && stored.guesses.length > 0
+    ? stored.solution
+    : solution
+
 // A mode's game for the day it is at `now`: call it when a board opens, so a
 // tab left open overnight gets the new word when it switches mode.
 export const getGame = (mode: Mode, now = Date.now()): Game => {
   const { answers } = MODE_CONFIGS[mode]
   const wordSet = getWordSet(mode)
-  const { solution, solutionIndex, tomorrow } = getWordOfDay(mode, now)
+  const today = getWordOfDay(mode, now)
+  const { solutionIndex, tomorrow } = today
+  const solution = resumeStartedPuzzle(
+    today.solution,
+    solutionIndex,
+    loadGameStateFromLocalStorage(mode)
+  )
 
   return {
     mode,
