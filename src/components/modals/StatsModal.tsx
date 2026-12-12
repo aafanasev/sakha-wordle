@@ -9,8 +9,7 @@ import {
   copyStatus,
   canShareNatively,
 } from '../../lib/share'
-import { getDefinition } from '../../lib/definitions'
-import { solution, solutionIndex, tomorrow } from '../../lib/words'
+import { Game } from '../../lib/words'
 import { BaseModal } from './BaseModal'
 import { XIcon } from '../icons/XIcon'
 import { ShareIcon } from '@heroicons/react/outline'
@@ -26,6 +25,7 @@ import {
 } from '../../constants/strings'
 
 type Props = {
+  game: Game
   isOpen: boolean
   handleClose: () => void
   guesses: string[]
@@ -41,8 +41,15 @@ const SectionTitle = ({ children }: { children: React.ReactNode }) => (
   </h4>
 )
 
-const WordCard = ({ isGameLost }: { isGameLost: boolean }) => {
-  const definition = getDefinition(solution)
+const WordCard = ({
+  game,
+  isGameLost,
+}: {
+  game: Game
+  isGameLost: boolean
+}) => {
+  const { solution } = game
+  const definition = game.getDefinition(solution)
   return (
     <div className="mt-3 mb-4">
       {isGameLost && <SectionTitle>{ANSWER_TEXT}</SectionTitle>}
@@ -53,7 +60,8 @@ const WordCard = ({ isGameLost }: { isGameLost: boolean }) => {
             key={i}
             aria-hidden="true"
             className={classnames(
-              'w-11 h-11 mx-0.5 flex items-center justify-center rounded text-2xl font-bold text-white',
+              solution.length > 5 ? 'w-10 h-10' : 'w-11 h-11',
+              'mx-0.5 flex items-center justify-center rounded text-2xl font-bold text-white',
               isGameLost ? 'bg-slate-500' : 'bg-green-500'
             )}
           >
@@ -71,6 +79,7 @@ const WordCard = ({ isGameLost }: { isGameLost: boolean }) => {
 }
 
 export const StatsModal = ({
+  game,
   isOpen,
   handleClose,
   guesses,
@@ -115,11 +124,11 @@ export const StatsModal = ({
 
   return (
     <BaseModal
-      title={`${GAME_TITLE} №${solutionIndex}`}
+      title={`${GAME_TITLE} №${game.solutionIndex}`}
       isOpen={isOpen}
       handleClose={handleClose}
     >
-      <WordCard isGameLost={isGameLost} />
+      <WordCard game={game} isGameLost={isGameLost} />
 
       <div className="flex space-x-2">
         <button
@@ -127,9 +136,9 @@ export const StatsModal = ({
           className="flex-1 rounded-md shadow-sm py-2.5 inline-flex items-center justify-center gap-2 font-medium text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 bg-green-600 hover:bg-green-700 focus-visible:ring-green-500"
           onClick={() => {
             if (nativeShare) {
-              shareStatus(guesses, isGameLost)
+              shareStatus(game, guesses, isGameLost)
             } else {
-              copyStatus(guesses, isGameLost)
+              copyStatus(game, guesses, isGameLost)
               handleCopy()
             }
           }}
@@ -143,7 +152,7 @@ export const StatsModal = ({
           title={X_TEXT}
           className="w-12 rounded-md shadow-sm inline-flex items-center justify-center text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 bg-gray-900 hover:bg-black focus-visible:ring-gray-500 dark:bg-gray-700 dark:hover:bg-gray-600"
           onClick={() => {
-            postStatusToX(guesses, isGameLost)
+            postStatusToX(game, guesses, isGameLost)
           }}
         >
           <XIcon className="h-5 w-5" aria-hidden="true" />
@@ -154,7 +163,7 @@ export const StatsModal = ({
         {NEW_WORD_TEXT}{' '}
         <Countdown
           className="font-medium tabular-nums text-gray-900 dark:text-gray-100"
-          date={tomorrow}
+          date={game.tomorrow}
           daysInHours={true}
         />
       </p>

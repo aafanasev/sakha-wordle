@@ -1,9 +1,18 @@
 import React from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import App from './App'
-import { GAME_TITLE, VIBRATION_TEXT } from './constants/strings'
+import {
+  GAME_TITLE,
+  MODE_OPTION_TEXT,
+  VIBRATION_TEXT,
+} from './constants/strings'
 import { WORDS } from './constants/wordlist5'
 import { VALID_GUESSES } from './constants/validGuesses5'
+import { WORDS_6 } from './constants/wordlist6'
+import { VALID_GUESSES_6 } from './constants/validGuesses6'
+import { getGame, getWordOfDay } from './lib/words'
+
+const ALL_WORDS = [...WORDS, ...VALID_GUESSES, ...WORDS_6, ...VALID_GUESSES_6]
 
 beforeEach(() => {
   // missing in jsdom, used by modals
@@ -38,10 +47,7 @@ test('renders App component', () => {
 test('keyboard contains all required letters', () => {
   render(<App />)
 
-  const allKeys = new Set(WORDS.flatMap((word) => word.split('')))
-  VALID_GUESSES.flatMap((word) => word.split('')).forEach((letter) =>
-    allKeys.add(letter)
-  )
+  const allKeys = new Set(ALL_WORDS.flatMap((word) => word.split('')))
 
   const keyboardKeys = new Set()
   const keyboard = screen.getByTestId('keyboard')
@@ -61,6 +67,96 @@ test('no repeated words in wordlist5 and validGuesses5', () => {
   WORDS.forEach((word) => {
     expect(validGuesses).not.toContain(word)
   })
+})
+
+test('no repeated words in wordlist6 and validGuesses6', () => {
+  let validGuesses = new Set(VALID_GUESSES_6)
+  WORDS_6.forEach((word) => {
+    expect(validGuesses).not.toContain(word)
+  })
+})
+
+test('each mode has words of its own length', () => {
+  ;[...WORDS, ...VALID_GUESSES].forEach((word) =>
+    expect(Array.from(word)).toHaveLength(5)
+  )
+  ;[...WORDS_6, ...VALID_GUESSES_6].forEach((word) =>
+    expect(Array.from(word)).toHaveLength(6)
+  )
+})
+
+test('the mode switch shows the board and keeps the game of each mode', () => {
+  jest.useFakeTimers()
+  localStorage.clear()
+  window.history.replaceState(null, '', '/')
+  const { unmount } = render(<App />)
+  const cellsInRow = () =>
+    screen.getByTestId('keyboard').previousElementSibling!.firstElementChild!
+      .children.length
+  const type = (word: string) => {
+    word
+      .split('')
+      .forEach((letter) =>
+        fireEvent.keyUp(window, { key: letter, code: 'Key' })
+      )
+    fireEvent.keyUp(window, { key: 'Enter', code: 'Enter' })
+  }
+
+  expect(cellsInRow()).toBe(5)
+  type(WORDS[0].toUpperCase())
+
+  // the switch waits until the row has turned
+  const six = screen.getByTitle(MODE_OPTION_TEXT(6))
+  expect(six).toBeDisabled()
+  act(() => {
+    jest.runOnlyPendingTimers()
+  })
+
+  fireEvent.click(screen.getByTitle(MODE_OPTION_TEXT(6)))
+  expect(cellsInRow()).toBe(6)
+  expect(window.location.hash).toBe('#6')
+  expect(localStorage.getItem('mode')).toBe('6')
+  expect(JSON.parse(localStorage.getItem('gameState6')!)).toEqual({
+    guesses: [],
+    solution: getGame(6).solution,
+  })
+  expect(JSON.parse(localStorage.getItem('gameState')!)).toEqual({
+    guesses: [WORDS[0].toUpperCase()],
+    solution: getGame(5).solution,
+  })
+
+  // the last mode played opens next time
+  unmount()
+  window.history.replaceState(null, '', '/')
+  render(<App />)
+  expect(cellsInRow()).toBe(6)
+
+  localStorage.clear()
+  window.history.replaceState(null, '', '/')
+  jest.useRealTimers()
+})
+
+test('a board opened after midnight gets the new word', () => {
+  jest.useFakeTimers('modern')
+  localStorage.clear()
+  window.history.replaceState(null, '', '/')
+  jest.setSystemTime(new Date(2027, 0, 10, 23, 59))
+  render(<App />)
+
+  // the tab stays open overnight, then switches mode
+  jest.setSystemTime(new Date(2027, 0, 11, 0, 1))
+  fireEvent.click(screen.getByTitle(MODE_OPTION_TEXT(6)))
+  const nextDay = getWordOfDay(6, Date.now())
+  expect(JSON.parse(localStorage.getItem('gameState6')!).solution).toBe(
+    nextDay.solution
+  )
+  expect(nextDay.solution).not.toBe(
+    getWordOfDay(6, new Date(2027, 0, 10, 23, 59).valueOf()).solution
+  )
+
+  localStorage.clear()
+  window.history.replaceState(null, '', '/')
+  jest.useRealTimers()
 })
 
 test('vibration is on by default and can be turned off', () => {
