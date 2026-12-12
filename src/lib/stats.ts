@@ -4,15 +4,20 @@ import {
   loadStatsFromLocalStorage,
   saveStatsToLocalStorage,
 } from './localStorage'
+import { Mode } from './words'
 
 // In stats array elements 0-5 are successes in 1-6 trys
 
 export const addStatsForCompletedGame = (
   gameStats: GameStats,
-  count: number
+  count: number,
+  mode: Mode
 ) => {
   // Count is number of incorrect guesses before end.
-  const stats = { ...gameStats }
+  const stats = {
+    ...gameStats,
+    winDistribution: [...gameStats.winDistribution],
+  }
 
   stats.totalGames += 1
 
@@ -31,21 +36,22 @@ export const addStatsForCompletedGame = (
 
   stats.successRate = getSuccessRate(stats)
 
-  saveStatsToLocalStorage(stats)
+  saveStatsToLocalStorage(stats, mode)
   return stats
 }
 
-const defaultStats: GameStats = {
+// A new object each time: the modes must not share one winDistribution.
+const defaultStats = (): GameStats => ({
   winDistribution: Array.from(new Array(MAX_CHALLENGES), () => 0),
   gamesFailed: 0,
   currentStreak: 0,
   bestStreak: 0,
   totalGames: 0,
   successRate: 0,
-}
+})
 
-export const loadStats = () => {
-  return loadStatsFromLocalStorage() || defaultStats
+export const loadStats = (mode: Mode) => {
+  return loadStatsFromLocalStorage(mode) || defaultStats()
 }
 
 const getSuccessRate = (gameStats: GameStats) => {

@@ -9,6 +9,7 @@ type Props = {
   onDelete: () => void
   onEnter: () => void
   guesses: string[]
+  solution: string
   isRevealing?: boolean
   keyboardLayout: string
   isVibrationOn: boolean
@@ -19,11 +20,12 @@ export const Keyboard = ({
   onDelete,
   onEnter,
   guesses,
+  solution,
   isRevealing,
   keyboardLayout,
   isVibrationOn,
 }: Props) => {
-  const charStatuses = getStatuses(guesses)
+  const charStatuses = getStatuses(guesses, solution)
 
   const onClick = (value: string) => {
     if (value === 'ENTER') {
@@ -44,6 +46,7 @@ export const Keyboard = ({
       onClick={onClick}
       status={charStatuses[key]}
       isRevealing={isRevealing}
+      wordLength={solution.length}
       isVibrationOn={isVibrationOn}
     />
   )

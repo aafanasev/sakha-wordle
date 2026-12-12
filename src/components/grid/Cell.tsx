@@ -8,6 +8,8 @@ type Props = {
   isRevealing?: boolean
   isCompleted?: boolean
   position?: number
+  // Smaller cells, so that a 6-letter row fits a narrow phone.
+  isCompact?: boolean
 }
 
 export const Cell = ({
@@ -16,14 +18,17 @@ export const Cell = ({
   isRevealing,
   isCompleted,
   position = 0,
+  isCompact,
 }: Props) => {
   const isFilled = value && !isCompleted
   const shouldReveal = isRevealing && isCompleted
   const animationDelay = `${position * REVEAL_TIME_MS}ms`
 
   const classes = classnames(
-    'w-14 h-14 border-solid border-2 flex items-center justify-center mx-0.5 text-4xl font-bold rounded dark:text-white',
+    'border-solid border-2 flex items-center justify-center mx-0.5 font-bold rounded dark:text-white',
     {
+      'w-14 h-14 text-4xl': !isCompact,
+      'w-12 h-12 text-3xl': isCompact,
       'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600':
         !status,
       'border-black dark:border-slate-100': value && !status,

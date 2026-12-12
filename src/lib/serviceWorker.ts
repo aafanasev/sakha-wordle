@@ -1,40 +1,50 @@
 import { loadGameStateFromLocalStorage, StoredGameState } from './localStorage'
-import { getWordOfDay, solutionIndex } from './words'
+import { getWordOfDay, Mode } from './words'
 
 // Registers the service worker (src/service-worker.ts) and decides when a new
-// version of the app takes over. The answer list has wrapped around, so adding
-// a word changes today's word: a player must not play today's game on an
-// outdated copy. A new version therefore takes over, with a reload, only while
-// the player hasn't started today's game; otherwise it waits until that is
-// safe, on a later visit or when the app comes back to the foreground.
-// If it takes over anyway, as it does once the last tab of the old version
-// closes, words.ts keeps a started puzzle's word for the rest of the day.
+// version of the app takes over. The answer lists have wrapped around, so
+// adding a word changes today's word: a player must not play today's game on
+// an outdated copy. A new version therefore takes over, with a reload, only
+// while the board on screen hasn't started today's puzzle; otherwise it waits
+// until that is safe, on a later visit or when the app comes back to the
+// foreground. If it takes over anyway, as it does once the last tab of the old
+// version closes, words.ts keeps a started puzzle's word for the rest of the
+// day. A reload resumes any mode's started puzzle the same way.
 
+// The board on screen: its mode, and the puzzle number it opened with.
+let board: { mode: Mode; day: number } | null = null
 let hasTyped = false
+
+// Called when a board opens. Letters typed on an earlier board are gone.
+export const noteBoard = (mode: Mode, day: number) => {
+  board = { mode, day }
+  hasTyped = false
+}
 
 // Called on every letter typed, so that a reload can't lose them.
 export const noteInput = () => {
   hasTyped = true
 }
 
-// Whether a reload could cost the player today's game: a letter typed, or a
-// guess saved for today's puzzle. A page left open overnight still shows an
-// earlier day's puzzle (pageDay), whose input doesn't count.
+// Whether a reload could cost the player the board's game: a letter typed, or
+// a guess saved for today's puzzle. A board left open overnight still shows an
+// earlier day's puzzle (boardDay), whose input doesn't count.
 export const hasStartedToday = (
   stored: StoredGameState | null,
   typed: boolean,
-  pageDay: number,
+  boardDay: number,
   today: number
 ) =>
-  pageDay === today &&
+  boardDay === today &&
   (typed || (stored?.day === today && stored.guesses.length > 0))
 
 const isPlaying = () =>
+  board !== null &&
   hasStartedToday(
-    loadGameStateFromLocalStorage(),
+    loadGameStateFromLocalStorage(board.mode),
     hasTyped,
-    solutionIndex,
-    getWordOfDay().solutionIndex
+    board.day,
+    getWordOfDay(board.mode).solutionIndex
   )
 
 type Worker = Pick<ServiceWorker, 'postMessage'>

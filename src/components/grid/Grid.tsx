@@ -6,10 +6,19 @@ import { EmptyRow } from './EmptyRow'
 type Props = {
   guesses: string[]
   currentGuess: string
+  solution: string
   isRevealing?: boolean
 }
 
-export const Grid = ({ guesses, currentGuess, isRevealing }: Props) => {
+export const Grid = ({
+  guesses,
+  currentGuess,
+  solution,
+  isRevealing,
+}: Props) => {
+  const wordLength = solution.length
+  const isCompact = wordLength > 5
+
   const empties =
     guesses.length < MAX_CHALLENGES - 1
       ? Array.from(Array(MAX_CHALLENGES - 1 - guesses.length))
@@ -21,12 +30,20 @@ export const Grid = ({ guesses, currentGuess, isRevealing }: Props) => {
         <CompletedRow
           key={i}
           guess={guess}
+          solution={solution}
+          isCompact={isCompact}
           isRevealing={isRevealing && guesses.length - 1 === i}
         />
       ))}
-      {guesses.length < MAX_CHALLENGES && <CurrentRow guess={currentGuess} />}
+      {guesses.length < MAX_CHALLENGES && (
+        <CurrentRow
+          guess={currentGuess}
+          wordLength={wordLength}
+          isCompact={isCompact}
+        />
+      )}
       {empties.map((_, i) => (
-        <EmptyRow key={i} />
+        <EmptyRow key={i} wordLength={wordLength} isCompact={isCompact} />
       ))}
     </div>
   )

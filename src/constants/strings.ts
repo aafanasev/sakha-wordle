@@ -20,3 +20,5 @@ export const SUCCESS_RATE_TEXT = 'кыайыы'
 export const CURRENT_STREAK_TEXT = 'субуруччу'
 export const BEST_STREAK_TEXT = 'рекорд'
 export const VIBRATION_TEXT = 'Вибрация'
+export const MODE_TEXT = 'Тыл уһуна'
+export const MODE_OPTION_TEXT = (letters: number) => `${letters} буукуба`

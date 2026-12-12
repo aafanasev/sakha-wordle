@@ -1,7 +1,7 @@
 import { ReactNode } from 'react'
 import classnames from 'classnames'
 import { CharStatus } from '../../lib/statuses'
-import { MAX_WORD_LENGTH, REVEAL_TIME_MS } from '../../constants/settings'
+import { REVEAL_TIME_MS } from '../../constants/settings'
 import { hasSwitchHaptics, vibrate } from '../../lib/haptics'
 
 type Props = {
@@ -12,6 +12,8 @@ type Props = {
   status?: CharStatus
   onClick: (value: string) => void
   isRevealing?: boolean
+  // Letters in a row: the key takes its colour once they have all turned.
+  wordLength?: number
   isVibrationOn: boolean
 }
 
@@ -23,9 +25,10 @@ export const Key = ({
   value,
   onClick,
   isRevealing,
+  wordLength = 5,
   isVibrationOn,
 }: Props) => {
-  const keyDelayMs = REVEAL_TIME_MS * MAX_WORD_LENGTH
+  const keyDelayMs = REVEAL_TIME_MS * wordLength
 
   const withSwitch = isVibrationOn && hasSwitchHaptics()
 

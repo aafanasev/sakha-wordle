@@ -3,11 +3,18 @@ import { Cell } from './Cell'
 
 type Props = {
   guess: string
+  solution: string
   isRevealing?: boolean
+  isCompact?: boolean
 }
 
-export const CompletedRow = ({ guess, isRevealing }: Props) => {
-  const statuses = getGuessStatuses(guess)
+export const CompletedRow = ({
+  guess,
+  solution,
+  isRevealing,
+  isCompact,
+}: Props) => {
+  const statuses = getGuessStatuses(guess, solution)
 
   return (
     <div className="flex justify-center mb-1">
@@ -19,6 +26,7 @@ export const CompletedRow = ({ guess, isRevealing }: Props) => {
           position={i}
           isRevealing={isRevealing}
           isCompleted
+          isCompact={isCompact}
         />
       ))}
     </div>
