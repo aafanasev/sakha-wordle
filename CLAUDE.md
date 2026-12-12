@@ -29,9 +29,10 @@ npm test -- --testPathPattern=App.test
 All game logic lives in `src/App.tsx` (a single stateful component). There is no Redux or global state management — everything is local React state passed down as props.
 
 **Key data flow:**
-- `src/constants/wordlist.ts` — `ANSWERS`, the answer words mapped to their definitions; `WORDS` is its keys in order (daily word is derived from epoch offset)
+- `src/constants/wordlist5.ts` — `ANSWERS`, the answer words mapped to their definitions; `WORDS` is its keys in order (daily word is derived from epoch offset)
 - `src/lib/definitions.ts` — `getDefinition()` for the result screen's word card
-- `src/constants/validGuesses.ts` — additional accepted guesses that aren't answers
+- `src/constants/validGuesses5.ts` — additional accepted guesses that aren't answers
+- `src/constants/wordlist6.ts` (`ANSWERS_6`, `WORDS_6`) and `validGuesses6.ts` (`VALID_GUESSES_6`) — the same pair for the planned 6-letter mode; nothing imports them yet, so they stay out of the bundle
 - `src/lib/words.ts` — `getWordOfDay()` selects today's solution by index from the word list; epoch is January 1, 2022
 - `src/lib/statuses.ts` — `getGuessStatuses()` / `getStatuses()` compute per-character `CharStatus` (`absent` | `present` | `correct`)
 - `src/lib/stats.ts` + `src/lib/localStorage.ts` — persistence of game state and statistics in `localStorage`
@@ -54,4 +55,6 @@ All game logic lives in `src/App.tsx` (a single stateful component). There is no
 
 ## Adding New Words
 
-Add answer words to `ANSWERS` in `src/constants/wordlist.ts`, each with its definition (an empty string shows no definition). Append new words at the end: the key order is the daily schedule, so inserting or removing a word changes every later day's word. Use `src/constants/validGuesses.ts` for additional accepted-but-not-answer words. Words must be exactly 5 characters (Yakut alphabet).
+Add answer words to `ANSWERS` in `src/constants/wordlist5.ts`, each with its definition (an empty string shows no definition). Append new words at the end: the key order is the daily schedule, so inserting or removing a word changes every later day's word. The schedule has already wrapped round (`index % WORDS.length`), so appending a word changes today's word too, and every later one. Use `src/constants/validGuesses5.ts` for additional accepted-but-not-answer words. Words must be exactly 5 characters (Yakut alphabet).
+
+`data/` holds candidates, not part of the app. `5LetterWords.ts` and `6LetterWords.ts` map every 5- and 6-letter headword of «Саха тылын быһаарыылаах тылдьыта» that the keyboard can type to its attribution (part of speech and usage labels) and definition. `5LetterCandidates.ts` holds their nouns that are in neither 5-letter list, and `6LetterCandidates.ts` all their nouns. `5LetterSelected.ts` and `6LetterSelected.ts` are the nouns the owner chose from those, already split into the `src/constants` lists. Copy chosen words into `src/constants`; keep these lists out of `src`.
