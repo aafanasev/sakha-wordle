@@ -1,5 +1,5 @@
-import { WORDS } from '../constants/wordlist'
-import { VALID_GUESSES } from '../constants/validGuesses'
+import { WORDS } from '../constants/wordlist5'
+import { VALID_GUESSES } from '../constants/validGuesses5'
 
 const wordSet = new Set([...WORDS, ...VALID_GUESSES])
 

@@ -1,5 +1,6 @@
-// Five-letter words: candidates for the answer list (src/constants/
-// wordlist.ts) and valid guesses (src/constants/validGuesses.ts).
+// Five-letter words: candidates for the answer list
+// (src/constants/wordlist5.ts) and valid guesses
+// (src/constants/validGuesses5.ts).
 // Kept out of src so that it isn't part of the app. These are every
 // five-letter headword of «Саха тылын быһаарыылаах тылдьыта» (15 volumes)
 // that can be typed on the game's keyboard, in the dictionary's order.

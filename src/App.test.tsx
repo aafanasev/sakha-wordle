@@ -2,8 +2,8 @@ import React from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import App from './App'
 import { GAME_TITLE, VIBRATION_TEXT } from './constants/strings'
-import { WORDS } from './constants/wordlist'
-import { VALID_GUESSES } from './constants/validGuesses'
+import { WORDS } from './constants/wordlist5'
+import { VALID_GUESSES } from './constants/validGuesses5'
 
 beforeEach(() => {
   // missing in jsdom, used by modals
@@ -56,7 +56,7 @@ test('keyboard contains all required letters', () => {
   )
 })
 
-test('no repeated words in wordlist and validGuesses', () => {
+test('no repeated words in wordlist5 and validGuesses5', () => {
   let validGuesses = new Set(VALID_GUESSES)
   WORDS.forEach((word) => {
     expect(validGuesses).not.toContain(word)

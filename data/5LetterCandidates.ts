@@ -1,6 +1,6 @@
 // Five-letter nouns from the dictionary that are neither answers
-// (src/constants/wordlist.ts) nor valid guesses
-// (src/constants/validGuesses.ts): candidates to review before adding
+// (src/constants/wordlist5.ts) nor valid guesses
+// (src/constants/validGuesses5.ts): candidates to review before adding
 // them to either list. Taken from 5LetterWords.ts, in its order.
 // Each word maps to its attribution (part of speech and usage labels:
 // түөлбэ. dialect, эргэр. archaic, кэпс. colloquial...) and the first
