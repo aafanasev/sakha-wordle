@@ -1,13 +1,17 @@
-import { MAX_WORD_LENGTH } from '../../constants/settings'
 import { Cell } from './Cell'
 
-export const EmptyRow = () => {
-  const emptyCells = Array.from(Array(MAX_WORD_LENGTH))
+type Props = {
+  wordLength: number
+  isCompact?: boolean
+}
+
+export const EmptyRow = ({ wordLength, isCompact }: Props) => {
+  const emptyCells = Array.from(Array(wordLength))
 
   return (
     <div className="flex justify-center mb-1">
       {emptyCells.map((_, i) => (
-        <Cell key={i} />
+        <Cell key={i} isCompact={isCompact} />
       ))}
     </div>
   )

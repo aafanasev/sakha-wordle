@@ -1,19 +1,19 @@
 import { log } from './analytics'
 import { getGuessStatuses } from './statuses'
-import { solutionIndex } from './words'
+import { Game } from './words'
 import { GAME_TITLE } from '../constants/strings'
 
-export const postStatusToX = (guesses: string[], lost: boolean) => {
+export const postStatusToX = (game: Game, guesses: string[], lost: boolean) => {
   // Event name kept as 'tweet' so existing Firebase reports stay one continuous series.
   log('tweet')
   window.open(
     'https://x.com/intent/post?text=' +
-      encodeURIComponent(getText(guesses, lost)),
+      encodeURIComponent(getText(game, guesses, lost)),
     '_blank'
   )
 }
 
-export const vkStatus = (guesses: string[], lost: boolean) => {
+export const vkStatus = (game: Game, guesses: string[], lost: boolean) => {
   log('vk')
   window.open(
     'https://vk.com/share.php' +
@@ -21,7 +21,10 @@ export const vkStatus = (guesses: string[], lost: boolean) => {
       encodeURIComponent(window.location.origin) +
       '&title=' +
       encodeURIComponent(
-        `${GAME_TITLE} #${solutionIndex} ${getStats(guesses, lost)} #буордулу`
+        `${GAME_TITLE} #${game.solutionIndex} ${getStats(
+          guesses,
+          lost
+        )} #буордулу`
       ),
     '_blank'
   )
@@ -30,33 +33,33 @@ export const vkStatus = (guesses: string[], lost: boolean) => {
 export const canShareNatively = () =>
   typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
-export const shareStatus = (guesses: string[], lost: boolean) => {
+export const shareStatus = (game: Game, guesses: string[], lost: boolean) => {
   log('share')
   // Rejects when the person closes the share sheet: nothing to do then.
-  navigator.share({ text: getText(guesses, lost) }).catch(() => {})
+  navigator.share({ text: getText(game, guesses, lost) }).catch(() => {})
 }
 
-export const copyStatus = (guesses: string[], lost: boolean) => {
+export const copyStatus = (game: Game, guesses: string[], lost: boolean) => {
   log('copy')
-  navigator.clipboard.writeText(getText(guesses, lost))
+  navigator.clipboard.writeText(getText(game, guesses, lost))
 }
 
 const getStats = (guesses: string[], lost: boolean) => {
   return `${lost ? 'X' : guesses.length}/6`
 }
 
-const getText = (guesses: string[], lost: boolean) => {
+const getText = (game: Game, guesses: string[], lost: boolean) => {
   return (
-    `${GAME_TITLE} #${solutionIndex} ${getStats(guesses, lost)}\n\n` +
-    generateEmojiGrid(guesses) +
+    `${GAME_TITLE} #${game.solutionIndex} ${getStats(guesses, lost)}\n\n` +
+    generateEmojiGrid(guesses, game.solution) +
     `\n\n#буордулу\n\n${window.location.origin}`
   )
 }
 
-export const generateEmojiGrid = (guesses: string[]) => {
+export const generateEmojiGrid = (guesses: string[], solution: string) => {
   return guesses
     .map((guess) => {
-      const status = getGuessStatuses(guess)
+      const status = getGuessStatuses(guess, solution)
       return guess
         .split('')
         .map((_, i) => {

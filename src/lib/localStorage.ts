@@ -1,3 +1,10 @@
+import { Mode } from './words'
+
+// The 5-letter mode keeps the keys from before there were modes, so its
+// saved game and statistics carry over.
+const modeKey = (key: string, mode: Mode) =>
+  mode === 5 ? key : `${key}${mode}`
+
 const gameStateKey = 'gameState'
 
 type StoredGameState = {
@@ -5,12 +12,15 @@ type StoredGameState = {
   solution: string
 }
 
-export const saveGameStateToLocalStorage = (gameState: StoredGameState) => {
-  localStorage.setItem(gameStateKey, JSON.stringify(gameState))
+export const saveGameStateToLocalStorage = (
+  gameState: StoredGameState,
+  mode: Mode
+) => {
+  localStorage.setItem(modeKey(gameStateKey, mode), JSON.stringify(gameState))
 }
 
-export const loadGameStateFromLocalStorage = () => {
-  const state = localStorage.getItem(gameStateKey)
+export const loadGameStateFromLocalStorage = (mode: Mode) => {
+  const state = localStorage.getItem(modeKey(gameStateKey, mode))
   return state ? (JSON.parse(state) as StoredGameState) : null
 }
 
@@ -25,11 +35,20 @@ export type GameStats = {
   successRate: number
 }
 
-export const saveStatsToLocalStorage = (gameStats: GameStats) => {
-  localStorage.setItem(gameStatKey, JSON.stringify(gameStats))
+export const saveStatsToLocalStorage = (gameStats: GameStats, mode: Mode) => {
+  localStorage.setItem(modeKey(gameStatKey, mode), JSON.stringify(gameStats))
 }
 
-export const loadStatsFromLocalStorage = () => {
-  const stats = localStorage.getItem(gameStatKey)
+export const loadStatsFromLocalStorage = (mode: Mode) => {
+  const stats = localStorage.getItem(modeKey(gameStatKey, mode))
   return stats ? (JSON.parse(stats) as GameStats) : null
 }
+
+const modeStorageKey = 'mode'
+
+export const saveModeToLocalStorage = (mode: Mode) => {
+  localStorage.setItem(modeStorageKey, String(mode))
+}
+
+export const loadModeFromLocalStorage = () =>
+  localStorage.getItem(modeStorageKey)
