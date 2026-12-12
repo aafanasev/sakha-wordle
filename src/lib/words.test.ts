@@ -17,14 +17,14 @@ test('the word changes at local midnight under daylight saving time', () => {
 })
 
 test('the 6-letter schedule starts at №1 with its first word', () => {
-  const launch = getWordOfDay(6, new Date(2026, 11, 14, 12).valueOf())
+  const launch = getWordOfDay(6, new Date(2026, 11, 12, 12).valueOf())
   expect(launch.solutionIndex).toBe(1)
   expect(launch.solution).toBe(WORDS_6[0].toUpperCase())
 
   const before = getWordOfDay(6, new Date(2026, 11, 1).valueOf())
   expect(before.solutionIndex).toBe(1)
 
-  const next = getWordOfDay(6, new Date(2026, 11, 15, 0, 1).valueOf())
+  const next = getWordOfDay(6, new Date(2026, 11, 13, 0, 1).valueOf())
   expect(next.solutionIndex).toBe(2)
   expect(next.solution).toBe(WORDS_6[1].toUpperCase())
 })

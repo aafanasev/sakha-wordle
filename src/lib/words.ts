@@ -33,7 +33,7 @@ const MODE_CONFIGS: Record<Mode, ModeConfig> = {
     validGuesses: VALID_GUESSES_6,
     // Launch day: the first word of wordlist6 is №1 on this day. Days
     // before it show that word too.
-    epoch: [2026, 12, 14],
+    epoch: [2026, 12, 12],
     firstNumber: 1,
   },
 }

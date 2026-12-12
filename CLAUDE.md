@@ -34,7 +34,7 @@ npm test -- --testPathPattern=App.test
 - `src/constants/wordlist5.ts` — `ANSWERS`, the answer words mapped to their definitions; `WORDS` is its keys in order (daily word is derived from epoch offset)
 - `src/constants/validGuesses5.ts` — additional accepted guesses that aren't answers
 - `src/constants/wordlist6.ts` (`ANSWERS_6`, `WORDS_6`) and `validGuesses6.ts` (`VALID_GUESSES_6`) — the same pair for the 6-letter mode
-- `src/lib/words.ts` — `GAMES[mode]`: each mode's solution, puzzle number, word-list check and definitions; `getWordOfDay(mode)` selects today's solution by index from the mode's word list. The 5-letter epoch is January 1, 2022 (numbers count days from it); the 6-letter epoch is its launch day, numbered №1
+- `src/lib/words.ts` — `GAMES[mode]`: each mode's solution, puzzle number, word-list check and definitions; `getWordOfDay(mode)` selects today's solution by index from the mode's word list. The 5-letter epoch is January 1, 2022 (numbers count days from it); the 6-letter epoch is its launch day, December 12, 2026, numbered №1
 - `src/lib/statuses.ts` — `getGuessStatuses(guess, solution)` / `getStatuses(guesses, solution)` compute per-character `CharStatus` (`absent` | `present` | `correct`)
 - `src/lib/stats.ts` + `src/lib/localStorage.ts` — persistence of game state and statistics in `localStorage`
 - `src/lib/analytics.ts` — Firebase Analytics wrapper (`log(eventName, params?)`)
