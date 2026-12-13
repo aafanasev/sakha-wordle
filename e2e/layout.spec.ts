@@ -17,8 +17,13 @@ for (const mode of MODES) {
     page,
   }) => {
     await openGame(page, mode)
+    // The face of each key, which a player sees: the root around it is
+    // padded to take taps in the gaps, and on a full row that padding may
+    // reach a fraction of a pixel past the edge of the screen.
     for (const name of KEYS) {
-      await expect(key(page, name)).toBeInViewport({ ratio: 1 })
+      await expect(key(page, name).locator('span')).toBeInViewport({
+        ratio: 1,
+      })
     }
     await expect(rows(page).first()).toBeInViewport({ ratio: 1 })
     await expect(rows(page).last()).toBeInViewport({ ratio: 1 })
