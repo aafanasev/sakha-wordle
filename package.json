@@ -40,9 +40,13 @@
   },
   "browserslist": {
     "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
+      "chrome >= 87",
+      "edge >= 88",
+      "firefox >= 78",
+      "safari >= 14",
+      "ios_saf >= 14",
+      "samsung >= 14",
+      "opera >= 73"
     ],
     "development": [
       "last 1 chrome version",
