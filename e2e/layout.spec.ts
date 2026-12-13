@@ -39,24 +39,30 @@ test('plays with a physical keyboard', async ({ page, isMobile }) => {
   await openGame(page, 5)
   // Playwright can't press Cyrillic keys, so they send the keyup a Russian or
   // Yakut layout sends. Ҕ is typed as 5 on layouts without it.
-  const press = async (letter: string) => {
-    if (letter === 'Ҕ') {
+  const press = async (key: string) => {
+    if (key === 'Ҕ') {
       await page.keyboard.press('5')
+    } else if (key === 'Backspace' || key === 'Enter') {
+      await page.keyboard.press(key)
     } else {
       await page.evaluate((key) => {
         window.dispatchEvent(new KeyboardEvent('keydown', { key }))
         window.dispatchEvent(new KeyboardEvent('keyup', { key }))
-      }, letter.toLowerCase())
+      }, key.toLowerCase())
     }
+    // At a person's pace: Keyboard.tsx listens for keys again only after the
+    // board has been drawn, and a key released within a few milliseconds of
+    // the last one can find the listener of the board before it.
+    await page.waitForTimeout(50)
   }
   const solution = solutionOf(5)
   for (const letter of solution) {
     await press(letter)
   }
-  await page.keyboard.press('Backspace')
+  await press('Backspace')
   await expect(cells(rows(page).first()).nth(4)).toHaveText('')
   await press(solution.slice(-1))
-  await page.keyboard.press('Enter')
+  await press('Enter')
   await expect(
     rows(page).first().locator('[data-status="correct"]')
   ).toHaveCount(5)

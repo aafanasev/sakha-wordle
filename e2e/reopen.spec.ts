@@ -6,6 +6,7 @@ import {
   MAX_CHALLENGES,
   MODES,
   openGame,
+  expectNoWinMessage,
   expectRow,
   rows,
   seedGame,
@@ -50,6 +51,7 @@ for (const mode of MODES) {
 
       await page.reload()
       await expectFinishedBoard(page, mode, guesses)
+      await expectNoWinMessage(page, mode)
       // The game counts once.
       expect(await storedStats(page, mode)).toEqual(stats)
     })
@@ -74,6 +76,7 @@ for (const mode of MODES) {
       await seedGame(page, mode, guesses)
       await openGame(page, mode)
       await expectFinishedBoard(page, mode, guesses)
+      await expectNoWinMessage(page, mode)
     })
 
     test('opens a lost game saved earlier', async ({ page }) => {

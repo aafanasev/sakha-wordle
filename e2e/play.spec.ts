@@ -4,7 +4,6 @@ import {
   NOT_ENOUGH_LETTERS_MESSAGE,
   SUCCESS_RATE_TEXT,
   TOTAL_TRIES_TEXT,
-  WIN_MESSAGES,
   WORD_NOT_FOUND_MESSAGE,
 } from '../src/constants/strings'
 import {
@@ -24,10 +23,9 @@ import {
   tapEnter,
   test,
   typeWord,
+  winMessage,
   wrongGuesses,
 } from './game'
-
-const winMessage = new RegExp(`^(${WIN_MESSAGES.join('|')})$`)
 
 for (const mode of MODES) {
   test.describe(`${mode} letters`, () => {
@@ -46,7 +44,7 @@ for (const mode of MODES) {
       await openGame(page, mode)
       await guess(page, mode, solutionOf(mode))
 
-      await expect(page.getByText(winMessage)).toBeVisible()
+      await expect(winMessage(page)).toBeVisible()
       const dialog = statsDialog(page, mode)
       await expect(dialog).toBeVisible()
       await expect(dialog.getByText(solutionOf(mode))).toBeAttached()
@@ -72,7 +70,7 @@ for (const mode of MODES) {
       await expect(page.getByRole('dialog')).toBeHidden()
       await guess(page, mode, solutionOf(mode))
 
-      await expect(page.getByText(winMessage)).toBeVisible()
+      await expect(winMessage(page)).toBeVisible()
       await expect(statsDialog(page, mode)).toBeVisible()
       expect(await storedStats(page, mode)).toMatchObject({
         winDistribution: [0, 0, 0, 0, 0, 1],

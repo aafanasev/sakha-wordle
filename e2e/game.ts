@@ -1,10 +1,11 @@
 import { expect, Locator, Page, test as base } from '@playwright/test'
-import { MAX_CHALLENGES } from '../src/constants/settings'
+import { MAX_CHALLENGES, REVEAL_TIME_MS } from '../src/constants/settings'
 import {
   CORRECT_WORD_MESSAGE,
   ENTER_TEXT,
   DELETE_TEXT,
   GAME_TITLE,
+  WIN_MESSAGES,
 } from '../src/constants/strings'
 import { WORDS } from '../src/constants/wordlist5'
 import { VALID_GUESSES } from '../src/constants/validGuesses5'
@@ -62,7 +63,9 @@ export const test = base.extend<{ pageErrors: Error[] }>({
 
 export const openGame = async (page: Page, mode: Mode) => {
   await page.goto(mode === 5 ? '/' : `/#${mode}`)
-  await expect(page.getByRole('heading', { name: GAME_TITLE })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: GAME_TITLE, exact: true })
+  ).toBeVisible()
   await expect(modeRadio(page, mode)).toBeChecked()
 }
 
@@ -163,4 +166,14 @@ export const seedGame = async (page: Page, mode: Mode, guesses: string[]) => {
       JSON.stringify({ guesses, solution: solutionOf(mode) }),
     ]
   )
+}
+
+export const winMessage = (page: Page) =>
+  page.getByText(new RegExp(`^(${WIN_MESSAGES.join('|')})$`))
+
+// The win message is for the winning guess: a won game that opens again
+// doesn't show it, even after the time a row takes to turn over.
+export const expectNoWinMessage = async (page: Page, mode: Mode) => {
+  await page.waitForTimeout(REVEAL_TIME_MS * mode + 500)
+  await expect(winMessage(page)).toHaveCount(0)
 }
