@@ -1,7 +1,7 @@
 import { log } from '../../lib/analytics'
 import { getStatuses } from '../../lib/statuses'
 import { Key } from './Key'
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { BackspaceIcon, SearchIcon } from '@heroicons/react/outline'
 
 type Props = {
@@ -51,8 +51,23 @@ export const Keyboard = ({
     />
   )
 
+  // The physical keyboard listener is added once and calls the latest
+  // handlers: re-added after every render, it missed the letters typed before
+  // React got round to it, and dropped them.
+  const handlers = useRef({ onChar, onDelete, onEnter })
+  useLayoutEffect(() => {
+    handlers.current = { onChar, onDelete, onEnter }
+  })
+
   useEffect(() => {
+    // On key down, so letters come in the order they are pressed: fast typists
+    // often press the next key before letting go of the last one. A held key
+    // types once, and shortcuts don't type (AltGr is Ctrl+Alt, and types).
     const listener = (e: KeyboardEvent) => {
+      if (e.repeat || e.metaKey || (e.ctrlKey && !e.altKey)) {
+        return
+      }
+      const { onChar, onDelete, onEnter } = handlers.current
       if (e.code === 'Enter') {
         log('tap_enter_physical')
         onEnter()
@@ -76,11 +91,11 @@ export const Keyboard = ({
         }
       }
     }
-    window.addEventListener('keyup', listener)
+    window.addEventListener('keydown', listener)
     return () => {
-      window.removeEventListener('keyup', listener)
+      window.removeEventListener('keydown', listener)
     }
-  }, [onEnter, onDelete, onChar])
+  }, [])
 
   const backspace = (
     <Key

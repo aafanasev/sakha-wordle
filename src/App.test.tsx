@@ -97,9 +97,9 @@ test('the mode switch shows the board and keeps the game of each mode', () => {
     word
       .split('')
       .forEach((letter) =>
-        fireEvent.keyUp(window, { key: letter, code: 'Key' })
+        fireEvent.keyDown(window, { key: letter, code: 'Key' })
       )
-    fireEvent.keyUp(window, { key: 'Enter', code: 'Enter' })
+    fireEvent.keyDown(window, { key: 'Enter', code: 'Enter' })
   }
 
   expect(cellsInRow()).toBe(5)
