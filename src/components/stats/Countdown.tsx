@@ -1,49 +1,22 @@
 import { useEffect, useState } from 'react'
 
-type Props = {
-  // A timestamp in ms.
-  date: number
-  className?: string
-}
-
-// Rounded to the nearest second rather than down, so the clock reads as it
-// always has. Never below zero: it stops at 00:00:00.
-const secondsUntil = (date: number) =>
-  Math.max(0, Math.round((date - Date.now()) / 1000))
-
 const pad = (value: number) => String(value).padStart(2, '0')
 
-/**
- * The time left until `date` as HH:MM:SS, updated every second. Any days
- * are counted in the hours.
- */
-export const Countdown = ({ date, className }: Props) => {
-  const [seconds, setSeconds] = useState(() => secondsUntil(date))
-
+// The time left until `date` (ms) as HH:MM:SS, with any days in the hours.
+export const Countdown = (props: { date: number; className?: string }) => {
+  const [now, setNow] = useState(Date.now)
   useEffect(() => {
-    const tick = () => {
-      const left = secondsUntil(date)
-      setSeconds(left)
-      return left
-    }
-
-    // Nothing will change once it reaches zero.
-    if (tick() === 0) {
-      return
-    }
-    const interval = window.setInterval(() => {
-      if (tick() === 0) {
-        window.clearInterval(interval)
-      }
-    }, 1000)
+    const interval = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(interval)
-  }, [date])
+  }, [])
 
-  const hours = Math.floor(seconds / 3600)
-  const minutes = Math.floor(seconds / 60) % 60
+  // Rounded, as the clock has always been; it stops at zero.
+  const left = Math.max(0, Math.round((props.date - now) / 1000))
+  const hours = Math.floor(left / 3600)
+  const minutes = Math.floor(left / 60) % 60
   return (
-    <span className={className}>
-      {`${pad(hours)}:${pad(minutes)}:${pad(seconds % 60)}`}
+    <span className={props.className}>
+      {`${pad(hours)}:${pad(minutes)}:${pad(left % 60)}`}
     </span>
   )
 }
