@@ -17,7 +17,7 @@ export const CompletedRow = ({
   const statuses = getGuessStatuses(guess, solution)
 
   return (
-    <div className="flex justify-center mb-1">
+    <div className="flex justify-center mb-1" data-testid="row">
       {guess.split('').map((letter, i) => (
         <Cell
           key={i}

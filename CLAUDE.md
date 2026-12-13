@@ -17,12 +17,29 @@ npm run lint       # Check formatting with Prettier
 npm run fix        # Auto-fix formatting with Prettier
 npm run build      # Production build
 npm run pack       # Full release: fix + test + build → output to /docs
+npm run e2e        # Browser tests (Playwright) against build/: run `npm run build` first
 ```
 
 Run a single test file:
 ```bash
 npm test -- --testPathPattern=App.test
 ```
+
+Run the browser tests in one browser, or one file:
+```bash
+npm run e2e -- --project=desktop-chromium
+npm run e2e -- e2e/modes.spec.ts
+```
+
+## Browser Tests
+
+`e2e/` holds Playwright tests that play the production build, served by `e2e/server.js`, in the projects of `playwright.config.ts`: Chromium, Firefox and WebKit on a desktop, and Pixel 7, iPhone 14 and iPhone SE profiles (screen size, touch, user agent). `.github/workflows/e2e.yml` runs each project as its own job and uploads the HTML report when one fails. The tests:
+- fix the clock on December 20, 2026 in `Asia/Yakutsk`, and work out the day's words with `getWordOfDay`, so new words don't break them; wrong guesses come from the word lists
+- block every request that isn't to the local server (analytics), and fail on any uncaught page error
+- find tiles by `data-testid="row"` / `"cell"` and their colour by `data-status`, and keys by their names (Enter and Delete have `aria-label`s)
+- tap keys with `force`, since on iOS an invisible switch covers each key (see `Key.tsx`); Playwright can't press Cyrillic keys, so the physical keyboard test sends their `keyup` events
+
+`e2e/game.ts` has the shared helpers. Only Chromium is installed in Claude's cloud sessions: run the other projects in CI.
 
 ## Architecture
 

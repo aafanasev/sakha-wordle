@@ -44,7 +44,12 @@ export const Cell = ({
   )
 
   return (
-    <div className={classes} style={{ animationDelay }}>
+    <div
+      className={classes}
+      style={{ animationDelay }}
+      data-testid="cell"
+      data-status={status}
+    >
       <div className="letter-container" style={{ animationDelay }}>
         {value}
       </div>
