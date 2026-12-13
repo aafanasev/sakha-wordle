@@ -61,30 +61,28 @@ export const Game = ({
   const [game] = useState(() => getGame(mode))
   const { solution, wordLength } = game
 
+  // The saved game of today's word, read once when the board opens.
+  const [savedGuesses] = useState<string[]>(() => {
+    const loaded = loadGameStateFromLocalStorage(mode)
+    return loaded?.solution === solution ? loaded.guesses : []
+  })
+  // A game won before the board opened (a reload, or a switch of mode)
+  // opens its statistics at once: the win message is for the winning guess.
+  const wasWonOnOpen = savedGuesses.includes(solution)
+
   const [currentGuess, setCurrentGuess] = useState('')
-  const [isGameWon, setIsGameWon] = useState(false)
+  const [isGameWon, setIsGameWon] = useState(wasWonOnOpen)
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false)
   const [isNotEnoughLetters, setIsNotEnoughLetters] = useState(false)
-  const [isStatsModalOpen, setIsStatsModalOpen] = useState(false)
+  const [isStatsModalOpen, setIsStatsModalOpen] = useState(wasWonOnOpen)
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false)
   const [isWordNotFoundAlertOpen, setIsWordNotFoundAlertOpen] = useState(false)
-  const [isGameLost, setIsGameLost] = useState(false)
+  const [isGameLost, setIsGameLost] = useState(
+    savedGuesses.length === MAX_CHALLENGES && !wasWonOnOpen
+  )
   const [successAlert, setSuccessAlert] = useState('')
   const [isRevealing, setIsRevealing] = useState(false)
-  const [guesses, setGuesses] = useState<string[]>(() => {
-    const loaded = loadGameStateFromLocalStorage(mode)
-    if (loaded?.solution !== solution) {
-      return []
-    }
-    const gameWasWon = loaded.guesses.includes(solution)
-    if (gameWasWon) {
-      setIsGameWon(true)
-    }
-    if (loaded.guesses.length === MAX_CHALLENGES && !gameWasWon) {
-      setIsGameLost(true)
-    }
-    return loaded.guesses
-  })
+  const [guesses, setGuesses] = useState(savedGuesses)
 
   const [stats, setStats] = useState(() => loadStats(mode))
 
@@ -98,7 +96,7 @@ export const Game = ({
     // Cleared on unmount, so a switch of mode does not open the other
     // mode's modal.
     const timers: ReturnType<typeof setTimeout>[] = []
-    if (isGameWon) {
+    if (isGameWon && !wasWonOnOpen) {
       timers.push(
         setTimeout(() => {
           setSuccessAlert(
@@ -122,7 +120,7 @@ export const Game = ({
       )
     }
     return () => timers.forEach(clearTimeout)
-  }, [isGameWon, isGameLost, wordLength])
+  }, [isGameWon, isGameLost, wasWonOnOpen, wordLength])
 
   const onChar = (value: string) => {
     if (
