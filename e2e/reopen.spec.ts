@@ -1,0 +1,105 @@
+import {
+  cells,
+  expect,
+  guess,
+  lostAlert,
+  MAX_CHALLENGES,
+  MODES,
+  openGame,
+  expectRow,
+  rows,
+  seedGame,
+  solutionOf,
+  statsDialog,
+  storedStats,
+  tapKey,
+  test,
+  wrongGuesses,
+} from './game'
+import { Page } from '@playwright/test'
+import { Mode } from '../src/lib/words'
+
+// The finished board is shown again, and the keyboard types nothing.
+const expectFinishedBoard = async (
+  page: Page,
+  mode: Mode,
+  guesses: string[]
+) => {
+  for (let i = 0; i < guesses.length; i++) {
+    await expectRow(page, i, guesses[i], solutionOf(mode))
+  }
+  await expect(statsDialog(page, mode)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await tapKey(page, guesses[0][0])
+  if (guesses.length < MAX_CHALLENGES) {
+    await expect(cells(rows(page).nth(guesses.length)).first()).toHaveText('')
+  }
+}
+
+for (const mode of MODES) {
+  test.describe(`${mode} letters`, () => {
+    test('reopens a game won today', async ({ page }) => {
+      await openGame(page, mode)
+      const guesses = [...wrongGuesses(mode, 2), solutionOf(mode)]
+      for (const word of guesses) {
+        await guess(page, mode, word)
+      }
+      await expect(statsDialog(page, mode)).toBeVisible()
+      const stats = await storedStats(page, mode)
+
+      await page.reload()
+      await expectFinishedBoard(page, mode, guesses)
+      // The game counts once.
+      expect(await storedStats(page, mode)).toEqual(stats)
+    })
+
+    test('reopens a game lost today', async ({ page }) => {
+      await openGame(page, mode)
+      const guesses = wrongGuesses(mode, MAX_CHALLENGES)
+      for (const word of guesses) {
+        await guess(page, mode, word)
+      }
+      await expect(statsDialog(page, mode)).toBeVisible()
+      const stats = await storedStats(page, mode)
+
+      await page.reload()
+      await expect(lostAlert(page, mode)).toBeVisible()
+      await expectFinishedBoard(page, mode, guesses)
+      expect(await storedStats(page, mode)).toEqual(stats)
+    })
+
+    test('opens a won game saved earlier', async ({ page }) => {
+      const guesses = [...wrongGuesses(mode, 3), solutionOf(mode)]
+      await seedGame(page, mode, guesses)
+      await openGame(page, mode)
+      await expectFinishedBoard(page, mode, guesses)
+    })
+
+    test('opens a lost game saved earlier', async ({ page }) => {
+      const guesses = wrongGuesses(mode, MAX_CHALLENGES)
+      await seedGame(page, mode, guesses)
+      await openGame(page, mode)
+      await expect(lostAlert(page, mode)).toBeVisible()
+      await expectFinishedBoard(page, mode, guesses)
+    })
+
+    test('starts afresh when the saved game is of another day', async ({
+      page,
+    }) => {
+      await page.addInitScript(
+        ([key, state]) => localStorage.setItem(key, state),
+        [
+          mode === 5 ? 'gameState' : `gameState${mode}`,
+          JSON.stringify({
+            guesses: wrongGuesses(mode, 2),
+            solution: wrongGuesses(mode, 3)[2],
+          }),
+        ]
+      )
+      await openGame(page, mode)
+      await expect(page.locator('[data-status]')).toHaveCount(0)
+      await expect(page.getByRole('dialog')).toBeHidden()
+    })
+  })
+}

@@ -3,6 +3,7 @@ import { getStatuses } from '../../lib/statuses'
 import { Key } from './Key'
 import { useEffect } from 'react'
 import { BackspaceIcon, SearchIcon } from '@heroicons/react/outline'
+import { DELETE_TEXT, ENTER_TEXT } from '../../constants/strings'
 
 type Props = {
   onChar: (value: string) => void
@@ -86,6 +87,7 @@ export const Keyboard = ({
     <Key
       width={84}
       value="DELETE"
+      label={DELETE_TEXT}
       onClick={onClick}
       isVibrationOn={isVibrationOn}
     >
@@ -96,6 +98,7 @@ export const Keyboard = ({
     <Key
       width={84}
       value="ENTER"
+      label={ENTER_TEXT}
       onClick={onClick}
       isVibrationOn={isVibrationOn}
     >

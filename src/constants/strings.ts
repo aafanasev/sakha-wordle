@@ -8,6 +8,7 @@ export const WORD_NOT_FOUND_MESSAGE = 'Тыл суох испиэһэккэ'
 export const CORRECT_WORD_MESSAGE = (solution: string) =>
   `Сөп эппиэт - ${solution}`
 export const ENTER_TEXT = 'Киллэр'
+export const DELETE_TEXT = 'Сот'
 export const STATISTICS_TITLE = 'Ахсаан'
 export const GUESS_DISTRIBUTION_TEXT = 'Таайыы'
 export const NEW_WORD_TEXT = 'Аныгыс тылга диэри'

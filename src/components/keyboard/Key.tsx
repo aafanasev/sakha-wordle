@@ -7,6 +7,8 @@ import { hasSwitchHaptics, vibrate } from '../../lib/haptics'
 type Props = {
   children?: ReactNode
   value: string
+  // The name of a key whose face is an icon, for screen readers.
+  label?: string
   width?: number
   height?: number
   status?: CharStatus
@@ -23,6 +25,7 @@ export const Key = ({
   width = 40,
   height = 58,
   value,
+  label,
   onClick,
   isRevealing,
   wordLength = 5,
@@ -70,7 +73,12 @@ export const Key = ({
   // gaps between keys, so it has to be the one receiving taps
   if (!withSwitch) {
     return (
-      <button style={size} className="group" onClick={handleClick}>
+      <button
+        style={size}
+        className="group"
+        aria-label={label}
+        onClick={handleClick}
+      >
         {face}
       </button>
     )
@@ -80,7 +88,11 @@ export const Key = ({
   // button stays reachable for assistive technologies
   return (
     <div style={size} className="group relative">
-      <button className="block w-full h-full" onClick={handleClick}>
+      <button
+        className="block w-full h-full"
+        aria-label={label}
+        onClick={handleClick}
+      >
         {face}
       </button>
       <label
