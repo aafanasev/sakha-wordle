@@ -1,7 +1,7 @@
-import Countdown from 'react-countdown'
 import classnames from 'classnames'
 import { StatBar } from '../stats/StatBar'
 import { Histogram } from '../stats/Histogram'
+import { Countdown } from '../stats/Countdown'
 import { GameStats } from '../../lib/localStorage'
 import {
   postStatusToX,
@@ -164,7 +164,6 @@ export const StatsModal = ({
         <Countdown
           className="font-medium tabular-nums text-gray-900 dark:text-gray-100"
           date={game.tomorrow}
-          daysInHours={true}
         />
       </p>
 
