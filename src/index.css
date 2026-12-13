@@ -16,6 +16,8 @@ html,
 body,
 #root {
   height: 100%;
+  /* stop iOS taking fast taps on two keys as a double tap on the first */
+  touch-action: manipulation;
 }
 
 /* Keys are padded instead of spaced out with margins, so that a tap in a gap or
