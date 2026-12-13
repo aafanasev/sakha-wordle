@@ -12,13 +12,15 @@ import {
 import { Game } from '../../lib/words'
 import { BaseModal } from './BaseModal'
 import { XIcon } from '../icons/XIcon'
-import { ShareIcon } from '@heroicons/react/outline'
+import { RefreshIcon, ShareIcon } from '@heroicons/react/outline'
+import { isStandalone } from '../../lib/standalone'
 import { CommunityLinks } from '../links/CommunityLinks'
 import {
   GAME_TITLE,
   STATISTICS_TITLE,
   GUESS_DISTRIBUTION_TEXT,
   NEW_WORD_TEXT,
+  NEW_WORD_BUTTON_TEXT,
   ANSWER_TEXT,
   X_TEXT,
   SHARE_TEXT,
@@ -159,14 +161,31 @@ export const StatsModal = ({
         </button>
       </div>
 
-      <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-        {NEW_WORD_TEXT}{' '}
-        <Countdown
-          className="font-medium tabular-nums text-gray-900 dark:text-gray-100"
-          date={game.tomorrow}
-          daysInHours={true}
-        />
-      </p>
+      <Countdown
+        date={game.tomorrow}
+        daysInHours={true}
+        renderer={({ completed, formatted }) =>
+          // At midnight a home-screen app, which has no reload button, gets
+          // one to load the new day's word.
+          completed && isStandalone() ? (
+            <button
+              type="button"
+              className="mt-3 w-full rounded-md shadow-sm py-2.5 inline-flex items-center justify-center gap-2 font-medium text-gray-900 bg-gray-100 hover:bg-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-gray-500 dark:text-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600"
+              onClick={() => window.location.reload()}
+            >
+              <RefreshIcon className="h-5 w-5" aria-hidden="true" />
+              {NEW_WORD_BUTTON_TEXT}
+            </button>
+          ) : (
+            <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
+              {NEW_WORD_TEXT}{' '}
+              <span className="font-medium tabular-nums text-gray-900 dark:text-gray-100">
+                {formatted.hours}:{formatted.minutes}:{formatted.seconds}
+              </span>
+            </p>
+          )
+        }
+      />
 
       {personalStats}
       <CommunityLinks />
