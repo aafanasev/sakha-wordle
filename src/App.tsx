@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Game } from './Game'
+import { PullToRefresh } from './components/PullToRefresh'
 import { log } from './lib/analytics'
 import { DEFAULT_MODE, Mode, parseMode } from './lib/words'
 import {
@@ -83,17 +84,20 @@ function App() {
   }
 
   return (
-    <Game
-      key={mode}
-      mode={mode}
-      onModeChange={handleMode}
-      isDarkMode={isDarkMode}
-      handleDarkMode={handleDarkMode}
-      keyboardLayout={keyboardLayout}
-      handleKeyboardLayout={handleKeyboardLayout}
-      isVibrationOn={isVibrationOn}
-      handleVibration={handleVibration}
-    />
+    <>
+      <PullToRefresh />
+      <Game
+        key={mode}
+        mode={mode}
+        onModeChange={handleMode}
+        isDarkMode={isDarkMode}
+        handleDarkMode={handleDarkMode}
+        keyboardLayout={keyboardLayout}
+        handleKeyboardLayout={handleKeyboardLayout}
+        isVibrationOn={isVibrationOn}
+        handleVibration={handleVibration}
+      />
+    </>
   )
 }
 
