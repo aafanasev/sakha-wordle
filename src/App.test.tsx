@@ -5,14 +5,23 @@ import {
   GAME_TITLE,
   MODE_OPTION_TEXT,
   VIBRATION_TEXT,
+  WIN_MESSAGES,
 } from './constants/strings'
+import { ALERT_TIME_MS, REVEAL_TIME_MS } from './constants/settings'
 import { WORDS } from './constants/wordlist5'
 import { VALID_GUESSES } from './constants/validGuesses5'
 import { WORDS_6 } from './constants/wordlist6'
 import { VALID_GUESSES_6 } from './constants/validGuesses6'
-import { getGame, getWordOfDay } from './lib/words'
+import { getGame, getWordOfDay, Mode } from './lib/words'
 
 const ALL_WORDS = [...WORDS, ...VALID_GUESSES, ...WORDS_6, ...VALID_GUESSES_6]
+
+const type = (word: string) => {
+  word
+    .split('')
+    .forEach((letter) => fireEvent.keyUp(window, { key: letter, code: 'Key' }))
+  fireEvent.keyUp(window, { key: 'Enter', code: 'Enter' })
+}
 
 beforeEach(() => {
   // missing in jsdom, used by modals
@@ -93,14 +102,6 @@ test('the mode switch shows the board and keeps the game of each mode', () => {
   const cellsInRow = () =>
     screen.getByTestId('keyboard').previousElementSibling!.firstElementChild!
       .children.length
-  const type = (word: string) => {
-    word
-      .split('')
-      .forEach((letter) =>
-        fireEvent.keyUp(window, { key: letter, code: 'Key' })
-      )
-    fireEvent.keyUp(window, { key: 'Enter', code: 'Enter' })
-  }
 
   expect(cellsInRow()).toBe(5)
   type(WORDS[0].toUpperCase())
@@ -157,6 +158,89 @@ test('a board opened after midnight gets the new word', () => {
   localStorage.clear()
   window.history.replaceState(null, '', '/')
   jest.useRealTimers()
+})
+
+// The result screen of a finished game, titled with its puzzle number.
+const isResultShown = (mode: Mode) =>
+  screen.queryByText(`${GAME_TITLE} №${getGame(mode).solutionIndex}`) !== null
+
+const isWinMessageShown = () =>
+  WIN_MESSAGES.some((message) => screen.queryByText(message) !== null)
+
+const saveWonGame = (mode: Mode) => {
+  const { solution } = getGame(mode)
+  const key = mode === 5 ? 'gameState' : `gameState${mode}`
+  localStorage.setItem(key, JSON.stringify({ guesses: [solution], solution }))
+}
+
+describe('the win message', () => {
+  beforeEach(() => {
+    jest.useFakeTimers('modern')
+    jest.setSystemTime(new Date(2027, 0, 10, 12))
+    localStorage.clear()
+    window.history.replaceState(null, '', '/')
+  })
+
+  afterEach(() => {
+    localStorage.clear()
+    window.history.replaceState(null, '', '/')
+    jest.useRealTimers()
+  })
+
+  test('shows after the winning guess has turned, then the result', () => {
+    render(<App />)
+    type(getGame(5).solution)
+
+    act(() => {
+      jest.advanceTimersByTime(REVEAL_TIME_MS * 5 - 1)
+    })
+    expect(isWinMessageShown()).toBe(false)
+    act(() => {
+      jest.advanceTimersByTime(1)
+    })
+    expect(isWinMessageShown()).toBe(true)
+    expect(isResultShown(5)).toBe(false)
+
+    act(() => {
+      jest.advanceTimersByTime(ALERT_TIME_MS)
+    })
+    expect(isResultShown(5)).toBe(true)
+  })
+
+  test('does not show again when the page opens on a won game', () => {
+    saveWonGame(5)
+    render(<App />)
+
+    // the result opens at once
+    expect(isResultShown(5)).toBe(true)
+    act(() => {
+      jest.advanceTimersByTime(REVEAL_TIME_MS * 5)
+    })
+    expect(isWinMessageShown()).toBe(false)
+    act(() => {
+      jest.advanceTimersByTime(ALERT_TIME_MS)
+    })
+    expect(isWinMessageShown()).toBe(false)
+    expect(isResultShown(5)).toBe(true)
+  })
+
+  test('does not show again on a switch to a won mode', () => {
+    saveWonGame(6)
+    render(<App />)
+    expect(isResultShown(6)).toBe(false)
+
+    fireEvent.click(screen.getByTitle(MODE_OPTION_TEXT(6)))
+    expect(isResultShown(6)).toBe(true)
+    act(() => {
+      jest.advanceTimersByTime(REVEAL_TIME_MS * 6)
+    })
+    expect(isWinMessageShown()).toBe(false)
+    act(() => {
+      jest.advanceTimersByTime(ALERT_TIME_MS)
+    })
+    expect(isWinMessageShown()).toBe(false)
+    expect(isResultShown(6)).toBe(true)
+  })
 })
 
 test('vibration is on by default and can be turned off', () => {
