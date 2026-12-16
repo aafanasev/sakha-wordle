@@ -72,6 +72,8 @@ npm run e2e -- e2e/modes.spec.ts
 
 **Deployment:** The production build is committed to `/docs` and served via GitHub Pages. Run `npm run pack` to rebuild it.
 
+`.github/workflows/live.yml` runs `e2e/live.js` after each Pages deployment and daily: it fetches every file of `docs/` from the live site and fails unless each one is served byte for byte as committed. A deployment once reported success but served some files empty, `index.html` among them, and the site loaded as a blank page; re-running the `pages-build-deployment` workflow publishes the files again. `--wait 15` retries for 15 minutes, since the CDN can serve the previous files for up to 10 minutes after a deployment. In Claude's cloud sessions, run it with `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` so `fetch` goes through the proxy.
+
 ## Adding New Words
 
 Add answer words to `ANSWERS` in `src/constants/wordlist5.ts`, each with its definition (an empty string shows no definition). Append new words at the end: the key order is the daily schedule, so inserting or removing a word changes every later day's word. The schedule has already wrapped round (`index % WORDS.length`), so appending a word changes today's word too, and every later one. Use `src/constants/validGuesses5.ts` for additional accepted-but-not-answer words. Words must be exactly 5 characters (Yakut alphabet). The 6-letter mode works the same way with `ANSWERS_6` in `wordlist6.ts` and `validGuesses6.ts`, with words of exactly 6 characters.
