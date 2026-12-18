@@ -1,6 +1,17 @@
 name: Bundle size
 on:
   pull_request:
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'tailwind.config.js'
+      - 'postcss.config.js'
+      - '.env'
+      - '.github/bundle-size.js'
+      - '.github/workflows/bundle-size.yml'
 
 permissions:
   contents: read
