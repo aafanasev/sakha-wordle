@@ -26,11 +26,18 @@ jobs:
       startsWith(github.event.comment.body, '/plan')))
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # Subagents start in the background by default, and the action ends the job at Claude's
+      # first result, before they finish. This makes Claude wait for them.
+      CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: 1
     permissions:
       contents: read
       issues: write
     steps:
       - uses: actions/checkout@v4
+
+      - id: start
+        run: echo "time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
       - uses: anthropics/claude-code-action@v1
         with:
@@ -42,3 +49,17 @@ jobs:
           claude_args: >-
             --max-turns 60
             --allowedTools "Read,Grep,Glob,Agent,Bash(gh issue view:*),Bash(gh issue comment:*)"
+
+      # Claude can finish without an error and still not have posted anything.
+      - name: Check that a plan or questions were posted
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          SINCE: ${{ steps.start.outputs.time }}
+        run: |
+          posted=$(gh api --method GET "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" -f since="$SINCE" \
+            --jq '[.[] | select(.user.login == "github-actions[bot]")] | length')
+          if [ "$posted" -eq 0 ]; then
+            echo "::error::The planner finished without posting to the issue. Comment /plan to try again."
+            exit 1
+          fi

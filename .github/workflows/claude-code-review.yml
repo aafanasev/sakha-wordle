@@ -19,6 +19,10 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # Subagents start in the background by default, and the action ends the job at Claude's
+      # first result, before they finish. This makes Claude wait for them.
+      CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: 1
     permissions:
       contents: read
       issues: read
