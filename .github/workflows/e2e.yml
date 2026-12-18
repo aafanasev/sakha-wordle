@@ -1,9 +1,35 @@
 name: Browser tests
 on:
   pull_request:
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'tailwind.config.js'
+      - 'postcss.config.js'
+      - '.env'
+      - 'e2e/**'
+      - '!e2e/live.js'
+      - 'playwright.config.ts'
+      - '.github/workflows/e2e.yml'
   push:
     branches:
       - main
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'tailwind.config.js'
+      - 'postcss.config.js'
+      - '.env'
+      - 'e2e/**'
+      - '!e2e/live.js'
+      - 'playwright.config.ts'
+      - '.github/workflows/e2e.yml'
 
 jobs:
   e2e:

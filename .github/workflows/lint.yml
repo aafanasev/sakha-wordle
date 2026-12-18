@@ -1,9 +1,25 @@
 name: Lint
 on:
   pull_request:
+    paths:
+      - 'src/**'
+      - 'e2e/**'
+      - 'playwright.config.ts'
+      - '.prettierrc'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/lint.yml'
   push:
     branches:
       - main
+    paths:
+      - 'src/**'
+      - 'e2e/**'
+      - 'playwright.config.ts'
+      - '.prettierrc'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/lint.yml'
 
 jobs:
   lint:
