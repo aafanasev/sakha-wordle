@@ -41,6 +41,10 @@ npm run e2e -- e2e/modes.spec.ts
 
 `e2e/game.ts` has the shared helpers. Only Chromium is installed in Claude's cloud sessions: run the other projects in CI.
 
+## Bundle Size
+
+`.github/workflows/bundle-size.yml` builds each pull request merged into its base branch, and the base itself, and comments on the PR with the size of each (gzipped, as the site serves it; images as they are), split into what loads on opening (`index.html` with the entry JS and CSS), JS chunks loaded later and other files. It updates the one comment on later pushes; a PR from a fork gets the report in the run's summary only. `.github/bundle-size.js` does the measuring: `node .github/bundle-size.js measure build > size.json`, then `compare base.json pr.json`. Files are matched by name without the content hash.
+
 ## Architecture
 
 `src/App.tsx` holds the settings and the mode, and renders `src/Game.tsx` keyed by mode: `Game` holds all the game logic of one mode (a single stateful component), so switching modes mounts it afresh. There is no Redux or global state management — everything is local React state passed down as props.
