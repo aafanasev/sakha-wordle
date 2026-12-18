@@ -1,0 +1,92 @@
+# AGENTS.md
+
+This file provides guidance to AI coding agents (Claude Code, Codex and others) when working with code in this repository.
+
+## About the Project
+
+This is a Wordle clone localized for the **Yakut (Sakha) language** (`Сахалыы`), branded **Буордулу**. The game picks a daily 5-letter Yakut word and a daily 6-letter one, and gives players 6 attempts to guess each. A `5 | 6` switch in the header chooses the mode. The UI strings are in Yakut; the codebase is in TypeScript + React.
+
+**Logo:** four game tiles in a 2×2 grid spelling С А Х А, in white Inter ExtraBold (as outlines) on green `#22c55e`, yellow `#eab308`, slate `#64748b` and green. The green and yellow are the game's own tile colours (Tailwind `green-500`, `yellow-500`). On a 32-unit grid the tiles are 15 wide with a gap of 2 and corners of 3. `public/logo.svg` is the master. Below 48 px the letters can't be read, so the 16 and 32 px images inside `public/favicon.ico` are the coloured squares alone, drawn on whole pixels; don't regenerate them by plainly downscaling the master. `apple-touch-icon.png` and `logo-maskable512.png` put the grid on a full white square, because iOS shows transparency as black and Android crops icons to its own shape.
+
+## Commands
+
+```bash
+npm start          # Dev server
+npm test           # Run tests (watch mode by default)
+npm run lint       # Check formatting with Prettier
+npm run fix        # Auto-fix formatting with Prettier
+npm run build      # Production build
+npm run pack       # Full release: fix + test + build → output to /docs
+npm run e2e        # Browser tests (Playwright) against build/: run `npm run build` first
+```
+
+Run a single test file:
+```bash
+npm test -- --testPathPattern=App.test
+```
+
+Run the browser tests in one browser, or one file:
+```bash
+npm run e2e -- --project=desktop-chromium
+npm run e2e -- e2e/modes.spec.ts
+```
+
+## Browser Tests
+
+`e2e/` holds Playwright tests that play the production build, served by `e2e/server.js`, in the projects of `playwright.config.ts`: Chromium, Firefox and WebKit on a desktop, and Pixel 7, iPhone 14 and iPhone SE profiles (screen size, touch, user agent). `.github/workflows/e2e.yml` runs each project as its own job and uploads the HTML report when one fails. The tests:
+- fix the clock on December 20, 2026 in `Asia/Yakutsk`, and work out the day's words with `getWordOfDay`, so new words don't break them; wrong guesses come from the word lists
+- block every request that isn't to the local server (analytics), and fail on any uncaught page error
+- find tiles by `data-testid="row"` / `"cell"` and their colour by `data-status`, and keys by their names (Enter and Delete have `aria-label`s)
+- tap keys with `force`, since on iOS an invisible switch covers each key (see `Key.tsx`); Playwright can't press Cyrillic keys, so the physical keyboard test sends their `keyup` events
+
+`e2e/game.ts` has the shared helpers. Only Chromium is installed in Claude's cloud sessions: run the other projects in CI.
+
+## Bundle Size
+
+`.github/workflows/bundle-size.yml` builds each pull request merged into its base branch, and the base itself, and comments on the PR with the size of each (gzipped, as the site serves it; images as they are), split into what loads on opening (`index.html` with the entry JS and CSS), JS chunks loaded later and other files. It updates the one comment on later pushes; a PR from a fork gets the report in the run's summary only. `.github/bundle-size.js` does the measuring: `node .github/bundle-size.js measure build > size.json`, then `compare base.json pr.json`. Files are matched by name without the content hash.
+
+## Architecture
+
+`src/App.tsx` holds the settings and the mode, and renders `src/Game.tsx` keyed by mode: `Game` holds all the game logic of one mode (a single stateful component), so switching modes mounts it afresh. There is no Redux or global state management — everything is local React state passed down as props.
+
+**Modes:** each mode (`Mode` = `5` | `6`) has its own word lists, schedule (epoch), saved game and statistics; settings are shared. The 5-letter mode keeps the storage keys from before modes (`gameState`, `gameStats`); the 6-letter one adds the mode to them (`gameState6`, `gameStats6`). `mode` in localStorage remembers the last mode, and `#5` / `#6` in the URL opens one.
+
+**Key data flow:**
+- `src/constants/wordlist5.ts` — `ANSWERS`, the answer words mapped to their definitions; `WORDS` is its keys in order (daily word is derived from epoch offset)
+- `src/constants/validGuesses5.ts` — additional accepted guesses that aren't answers
+- `src/constants/wordlist6.ts` (`ANSWERS_6`, `WORDS_6`) and `validGuesses6.ts` (`VALID_GUESSES_6`) — the same pair for the 6-letter mode
+- `src/lib/words.ts` — `GAMES[mode]`: each mode's solution, puzzle number, word-list check and definitions; `getWordOfDay(mode)` selects today's solution by index from the mode's word list. The 5-letter epoch is January 1, 2022 (numbers count days from it); the 6-letter epoch is its launch day, December 12, 2026, numbered №1
+- `src/lib/statuses.ts` — `getGuessStatuses(guess, solution)` / `getStatuses(guesses, solution)` compute per-character `CharStatus` (`absent` | `present` | `correct`)
+- `src/lib/stats.ts` + `src/lib/localStorage.ts` — persistence of game state and statistics in `localStorage`
+- `src/lib/analytics.ts` — Firebase Analytics wrapper (`log(eventName, params?)`)
+- `src/constants/settings.ts` — game constants (`MAX_CHALLENGES=6`, timing values); the word length is the mode
+- `src/constants/strings.ts` — all UI strings in Yakut; edit here for any copy changes
+
+**Component structure:**
+- `Grid` → `CompletedRow` / `CurrentRow` / `EmptyRow` → `Cell` — renders the guess board
+- `Keyboard` → `Key` — on-screen keyboard; receives `guesses` to color-code keys
+- `InfoModal`, `StatsModal`, `SettingsModal` → `BaseModal` — modal dialogs via `@headlessui/react`
+- `Alert` — transient flash messages
+
+**Settings persisted to localStorage:**
+- `theme` (`dark` | `light`)
+- `keyboard` — keyboard layout (`default` or alternate)
+- `vibration` — key haptics (`on` | `off`, on by default)
+- `mode` — the last mode played (`5` | `6`)
+
+**Deployment:** The production build is committed to `/docs` and served via GitHub Pages. Run `npm run pack` to rebuild it.
+
+`.github/workflows/live.yml` runs `e2e/live.js` after each Pages deployment and daily: it fetches every file of `docs/` from the live site and fails unless each one is served byte for byte as committed. A deployment once reported success but served some files empty, `index.html` among them, and the site loaded as a blank page; re-running the `pages-build-deployment` workflow publishes the files again. `--wait 15` retries for 15 minutes, since the CDN can serve the previous files for up to 10 minutes after a deployment. In Claude's cloud sessions, run it with `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` so `fetch` goes through the proxy.
+
+## Adding New Words
+
+Add answer words to `ANSWERS` in `src/constants/wordlist5.ts`, each with its definition (an empty string shows no definition). Append new words at the end: the key order is the daily schedule, so inserting or removing a word changes every later day's word. The schedule has already wrapped round (`index % WORDS.length`), so appending a word changes today's word too, and every later one. Use `src/constants/validGuesses5.ts` for additional accepted-but-not-answer words. Words must be exactly 5 characters (Yakut alphabet). The 6-letter mode works the same way with `ANSWERS_6` in `wordlist6.ts` and `validGuesses6.ts`, with words of exactly 6 characters.
+
+`data/` holds candidates, not part of the app. `5LetterWords.ts` and `6LetterWords.ts` map every 5- and 6-letter headword of «Саха тылын быһаарыылаах тылдьыта» that the keyboard can type to its attribution (part of speech and usage labels) and definition. `5LetterCandidates.ts` holds their nouns that are in neither 5-letter list, and `6LetterCandidates.ts` all their nouns. `5LetterSelected.ts` and `6LetterSelected.ts` are the nouns the owner chose from those, already split into the `src/constants` lists. Copy chosen words into `src/constants`; keep these lists out of `src`.
+
+## Browser support
+
+`browserslist` in `package.json` sets the oldest browsers the production build runs on: Chrome 87, Edge 88, Firefox 78, Safari and iOS 14, Samsung Internet 14 and Opera 73. These all support ES2020, so Babel leaves modern syntax as it is; the earlier `>0.2%` targets reached IE 11 and made `main.js` about 9 KB bigger gzipped. Every browser on an iPhone uses the system's Safari, so on iOS the iOS version is what counts. In Analytics for October 12 – December 11, 2026, 4 of 1,702 active users were below this floor, and 3 of them looked like bots. Check Analytics (Explore → Free form: OS version, Browser, Browser version, Active users) before raising it.
+
+- After changing `browserslist`, delete `node_modules/.cache` before building. CRA's build caches don't notice the change, and would reuse code built for the old targets.
+- `npx update-browserslist-db@latest` refreshes the browser data (`caniuse-lite`). With fixed versions it doesn't change which browsers are supported.
