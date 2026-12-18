@@ -104,7 +104,7 @@ Issues and PRs go through these steps. The instructions for each are in `.claude
 
 ### Unattended runs
 
-When nobody is in the conversation to answer:
+When nobody is in the conversation to answer (`weekly-lessons` may change `.claude/`, tests, lint rules and this file without an issue):
 - Don't wait for approval. If something essential is unclear, comment on the issue with the question and stop.
 - Run these before opening a PR: `npm run lint`, `CI=true npm test`, `npm run build`, then `npm run e2e -- --project=desktop-chromium`.
 - Never delete or weaken a test to make it pass. If a test is wrong, say why in the PR.

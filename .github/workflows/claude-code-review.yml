@@ -26,6 +26,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Without the skill, Claude would make up a review of its own, which could pass.
+      - name: Check that the base branch has the review-pr skill
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if ! gh api --method GET "repos/$GITHUB_REPOSITORY/contents/.claude/skills/review-pr/SKILL.md" -f ref="$BASE" --silent; then
+            echo "::error::Couldn't read .claude/skills/review-pr from $BASE. Update that branch from main."
+            exit 1
+          fi
+
       - name: Get the earlier review comments
         env:
           GH_TOKEN: ${{ github.token }}
