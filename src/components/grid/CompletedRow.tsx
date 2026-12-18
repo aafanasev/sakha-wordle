@@ -6,6 +6,7 @@ type Props = {
   solution: string
   isRevealing?: boolean
   isCompact?: boolean
+  isWinning?: boolean
 }
 
 export const CompletedRow = ({
@@ -13,6 +14,7 @@ export const CompletedRow = ({
   solution,
   isRevealing,
   isCompact,
+  isWinning,
 }: Props) => {
   const statuses = getGuessStatuses(guess, solution)
 
@@ -27,6 +29,7 @@ export const CompletedRow = ({
           isRevealing={isRevealing}
           isCompleted
           isCompact={isCompact}
+          isWinning={isWinning}
         />
       ))}
     </div>

@@ -226,6 +226,8 @@ export const Game = ({
         currentGuess={currentGuess}
         solution={solution}
         isRevealing={isRevealing}
+        // The winning row jumps once its tiles have turned over.
+        isWinning={isGameWon && !wasWonOnOpen && !isRevealing}
       />
       <Keyboard
         onChar={onChar}
