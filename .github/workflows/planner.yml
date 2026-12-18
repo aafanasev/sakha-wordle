@@ -3,6 +3,8 @@ name: Planner
 # Plans an issue when it gets the `plan` label, and again when the owner comments
 # `/plan <feedback>`. The instructions are in .claude/skills/plan-issue.
 on:
+  push:
+    branches: [claude/test-planner]
   issues:
     types: [labeled]
   issue_comment:
@@ -12,18 +14,13 @@ on:
 # they can't cancel it.
 concurrency:
   group: >-
-    planner-${{ github.event.issue.number }}-${{
+    planner-71-${{
     (github.event.label.name == 'plan' || startsWith(github.event.comment.body, '/plan'))
     && github.event.sender.login == github.repository_owner && 'plan' || github.run_id }}
   cancel-in-progress: true
 
 jobs:
   plan:
-    if: >-
-      github.event.sender.login == github.repository_owner &&
-      ((github.event_name == 'issues' && github.event.label.name == 'plan') ||
-      (github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
-      startsWith(github.event.comment.body, '/plan')))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -45,7 +42,7 @@ jobs:
           # The job's own token, limited by `permissions` above. The Claude app's token,
           # which the action uses by default, can also write code.
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          prompt: /plan-issue ${{ github.event.issue.number }}
+          prompt: /plan-issue 71
           claude_args: >-
             --max-turns 60
             --allowedTools "Read,Grep,Glob,Agent,Bash(gh issue view:*),Bash(gh issue comment:*)"
@@ -54,7 +51,7 @@ jobs:
       - name: Check that a plan or questions were posted
         env:
           GH_TOKEN: ${{ github.token }}
-          ISSUE: ${{ github.event.issue.number }}
+          ISSUE: 71
           SINCE: ${{ steps.start.outputs.time }}
         run: |
           posted=$(gh api --method GET "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" -f since="$SINCE" \
