@@ -3,8 +3,8 @@ name: Planner
 # Plans an issue when it gets the `plan` label, and again when the owner comments
 # `/plan <feedback>`. The instructions are in .claude/skills/plan-issue.
 on:
-  push:
-    branches: [claude/test-planner]
+  pull_request:
+    branches: [main]
   issues:
     types: [labeled]
   issue_comment:
