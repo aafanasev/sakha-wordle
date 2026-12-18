@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This file provides guidance to AI coding agents (Claude Code, Codex and others) when working with code in this repository.
+This file provides guidance to AI coding agents (Claude Code, Codex and others) when working with code in this repository. If a change makes something in this file wrong, update it in the same PR.
 
 ## About the Project
 
@@ -31,6 +31,8 @@ npm run e2e -- --project=desktop-chromium
 npm run e2e -- e2e/modes.spec.ts
 ```
 
+The lint, test, browser test and bundle size workflows start only for the files in their `paths` lists. When a check starts to depend on a new file, such as a config file, add it there.
+
 ## Browser Tests
 
 `e2e/` holds Playwright tests that play the production build, served by `e2e/server.js`, in the projects of `playwright.config.ts`: Chromium, Firefox and WebKit on a desktop, and Pixel 7, iPhone 14 and iPhone SE profiles (screen size, touch, user agent). `.github/workflows/e2e.yml` runs each project as its own job and uploads the HTML report when one fails. The tests:
@@ -43,7 +45,7 @@ npm run e2e -- e2e/modes.spec.ts
 
 ## Bundle Size
 
-`.github/workflows/bundle-size.yml` builds each pull request merged into its base branch, and the base itself, and comments on the PR with the size of each (gzipped, as the site serves it; images as they are), split into what loads on opening (`index.html` with the entry JS and CSS), JS chunks loaded later and other files. It updates the one comment on later pushes; a PR from a fork gets the report in the run's summary only. `.github/bundle-size.js` does the measuring: `node .github/bundle-size.js measure build > size.json`, then `compare base.json pr.json`. Files are matched by name without the content hash.
+For pull requests that change the build, `.github/workflows/bundle-size.yml` builds the PR merged into its base branch, and the base itself, and comments on the PR with the size of each (gzipped, as the site serves it; images as they are), split into what loads on opening (`index.html` with the entry JS and CSS), JS chunks loaded later and other files. It updates the one comment on later pushes; a PR from a fork gets the report in the run's summary only. `.github/bundle-size.js` does the measuring: `node .github/bundle-size.js measure build > size.json`, then `compare base.json pr.json`. Files are matched by name without the content hash.
 
 ## Architecture
 
@@ -100,7 +102,7 @@ Issues and PRs go through these steps. The instructions for each are in `.claude
 | Plan | `plan` label, then `/plan <feedback>` comments on the issue | `plan-issue` |
 | Implement | `implement` label | `implement-issue` |
 | Review | a push to a PR that isn't a draft | `review-pr` |
-| Learn | weekly schedule | `weekly-lessons` |
+| Learn | Mondays at 3 PM in Seattle, or "Run workflow" in the Actions tab | `weekly-lessons` |
 
 ### Unattended runs
 
