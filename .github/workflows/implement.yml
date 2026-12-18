@@ -1,0 +1,89 @@
+name: Implement
+
+# Implements an issue and opens a PR when the owner adds the `implement` label. The
+# instructions are in .claude/skills/implement-issue. To run it again, remove the label
+# and add it back.
+on:
+  issues:
+    types: [labeled]
+
+concurrency:
+  group: implement-${{ github.event.issue.number }}-${{ github.event.label.name }}
+
+jobs:
+  implement:
+    if: github.event.label.name == 'implement' && github.event.sender.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    env:
+      ISSUE: ${{ github.event.issue.number }}
+      BRANCH: claude/issue-${{ github.event.issue.number }}-${{ github.run_number }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      # Claude's commands stop after 2 minutes by default, too soon for a build.
+      BASH_DEFAULT_TIMEOUT_MS: 1200000
+      BASH_MAX_TIMEOUT_MS: 1200000
+      # Subagents start in the background by default, and the action ends the job at Claude's
+      # first result, before they finish. This makes Claude wait for them.
+      CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: 1
+    # For this job's own steps. Claude works with the Claude app's token, because GitHub
+    # doesn't start CI for a PR opened with the job's token.
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      id-token: write
+    steps:
+      - name: Say on the issue that work has started
+        id: start
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "Started working on this. [Follow the run]($RUN_URL)."
+
+      - uses: actions/checkout@v4
+
+      - run: git switch -c "$BRANCH"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - uses: anthropics/claude-code-action@v1
+        timeout-minutes: 60
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Without this, a push that changes a workflow file is refused.
+          additional_permissions: |
+            workflows: write
+          prompt: /implement-issue ${{ github.event.issue.number }}
+          claude_args: >-
+            --max-turns 200
+            --allowedTools "Read,Grep,Glob,Edit,Write,Agent,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git rm:*),Bash(git mv:*),Bash(git commit:*),Bash(git push origin claude/*),Bash(git push -u origin claude/*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr create:*),Bash(npm run lint),Bash(npm run fix),Bash(npm run build),Bash(npm run e2e:*),Bash(npm test:*),Bash(CI=true npm test:*)"
+            --disallowedTools "Bash(gh pr merge:*)"
+
+      # Claude can finish without an error and still not have opened a PR.
+      - name: Check that a PR or a comment came out of it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SINCE: ${{ steps.start.outputs.time }}
+        run: |
+          prs=$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" -f state=all -f head="$GITHUB_REPOSITORY_OWNER:$BRANCH" --jq length)
+          comments=$(gh api --method GET "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" -f since="$SINCE" \
+            --jq '[.[] | select(.user.login == "claude[bot]")] | length')
+          echo "PRs: $prs, comments: $comments"
+          if [ "$prs" -eq 0 ] && [ "$comments" -eq 0 ]; then
+            echo "::error::Claude finished without opening a PR or commenting on the issue."
+            exit 1
+          fi
+
+      - name: Say on the issue that the run failed
+        if: failure() || cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY"
+          --body "The run didn't finish. [See the log]($RUN_URL). To try again, remove the \`implement\` label and add it back."
