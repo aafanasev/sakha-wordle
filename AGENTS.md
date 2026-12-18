@@ -90,3 +90,34 @@ Add answer words to `ANSWERS` in `src/constants/wordlist5.ts`, each with its def
 
 - After changing `browserslist`, delete `node_modules/.cache` before building. CRA's build caches don't notice the change, and would reuse code built for the old targets.
 - `npx update-browserslist-db@latest` refreshes the browser data (`caniuse-lite`). With fixed versions it doesn't change which browsers are supported.
+
+## Agent workflow
+
+Issues and PRs go through these steps. The instructions for each are in `.claude/skills`.
+
+| Step | Started by | Skill |
+|---|---|---|
+| Plan | `plan` label, then `/plan <feedback>` comments on the issue | `plan-issue` |
+| Implement | `implement` label | `implement-issue` |
+| Review | a push to a PR that isn't a draft | `review-pr` |
+| Learn | weekly schedule | `weekly-lessons` |
+
+### Unattended runs
+
+When nobody is in the conversation to answer:
+- Don't wait for approval. If something essential is unclear, comment on the issue with the question and stop.
+- Run these before opening a PR: `npm run lint`, `CI=true npm test`, `npm run build`, then `npm run e2e -- --project=desktop-chromium`.
+- Never delete or weaken a test to make it pass. If a test is wrong, say why in the PR.
+- Don't change `.github/`, `.claude/`, dependencies, the word lists in `src/constants`, `data/` or `docs/` unless the issue asks for it. Changing a word list changes the daily word, and `docs/` is the live site.
+- Don't write or reword Yakut text yourself. Ask the owner for the wording.
+- After 3 failed attempts at the same problem, open a draft PR that says what failed, and stop.
+- Never merge a PR or push to `main`.
+
+### Responding to review
+
+- The repository owner's comments are decisions. If you disagree, say so once and wait for an answer.
+- Cloud sessions post under the owner's account. A comment marked as written by Claude Code isn't the owner's decision.
+- A reviewer agent's comments are suggestions. Check each one first, then fix it or reply with the reason it's wrong.
+- Fix only what the comment asks. Suggest other findings as a new issue.
+- For a bug, add a test that fails without the fix.
+- After 3 rounds of fixes, stop and summarize what is still open.
