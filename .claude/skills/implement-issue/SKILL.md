@@ -28,6 +28,8 @@ Issue: $ARGUMENTS (if empty, the issue that triggered this run).
 
 - Open it ready for review, not as a draft, since drafts aren't reviewed.
 - Write `Closes #<issue>` in the description, or `Part of #<issue>` if more PRs will follow.
+- Under "Decisions", list the choices that aren't obvious from the code, what you rejected,
+  and why. Later runs that fix review comments see the PR but not this session.
 - List what you ran, and what you couldn't check, such as behaviour on a real device.
 - If this session can watch pull requests, watch this one, and fix CI failures and review
   comments by following "Responding to review" in `AGENTS.md`.

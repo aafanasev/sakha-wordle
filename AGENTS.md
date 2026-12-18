@@ -115,6 +115,8 @@ When nobody is in the conversation to answer (`weekly-lessons` may change `.clau
 
 ### Responding to review
 
+- Before changing code, read the PR description, the issue it links to and the latest "Plan vN" comment there. If a review comment conflicts with the plan, say so instead of changing it, unless the owner wrote it.
+- Before pushing a fix, run the checks listed under "Unattended runs" that you're able to run.
 - The repository owner's comments are decisions. If you disagree, say so once and wait for an answer.
 - Cloud sessions post under the owner's account. A comment marked as written by Claude Code isn't the owner's decision.
 - A reviewer agent's comments are suggestions. Check each one first, then fix it or reply with the reason it's wrong.
