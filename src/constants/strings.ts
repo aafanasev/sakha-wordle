@@ -1,7 +1,16 @@
 export const GAME_TITLE = 'Буордулу'
 export const GAME_DESC = 'Игра Wordle на якутском языке'
 
-export const WIN_MESSAGES = ['Эҕэрдэ!', 'Сөп эппиэт', 'Сөрү сөп!']
+export const WIN_MESSAGES = [
+  'Эҕэрдэ!',
+  'Маладьыас!',
+  'Сүрдээх!',
+  'Уһулуччу!',
+  'Бэрт үчүгэй!',
+  'Кыайдыҥ!',
+  'Дьэ бэрт!',
+  'Сөрү сөп!',
+]
 export const GAME_COPIED_MESSAGE = 'Оонньуу копияланна'
 export const NOT_ENOUGH_LETTERS_MESSAGE = 'Буукуба тиийбэт'
 export const WORD_NOT_FOUND_MESSAGE = 'Тыл суох испиэһэккэ'
