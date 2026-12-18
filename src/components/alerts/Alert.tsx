@@ -15,13 +15,13 @@ export const Alert = ({
   variant = 'warning',
   topMost = false,
 }: Props) => {
+  // A pill as wide as its message: red for a warning, and in the theme's
+  // opposite colours for a success.
   const classes = classNames(
-    'fixed top-28 left-1/2 transform -translate-x-1/2 pointer-events-auto overflow-hidden',
+    'fixed top-28 left-1/2 transform -translate-x-1/2 w-max max-w-[calc(100vw-2rem)] shadow-xl rounded-full pointer-events-auto overflow-hidden',
     {
-      'max-w-sm w-11/12 shadow-lg rounded-lg ring-1 ring-black ring-opacity-5 bg-rose-500 text-white':
-        variant === 'warning',
-      // A pill as wide as its message, in the theme's opposite colours.
-      'shadow-xl rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-900':
+      'bg-rose-500 text-white': variant === 'warning',
+      'bg-slate-900 text-white dark:bg-white dark:text-slate-900':
         variant === 'success',
     },
     topMost ? 'z-20' : ''
@@ -39,17 +39,9 @@ export const Alert = ({
       leaveTo="opacity-0"
     >
       <div className={classes}>
-        {variant === 'success' ? (
-          <div className="toast-pop px-6 py-3">
-            <p className="text-lg text-center font-bold whitespace-nowrap">
-              {message}
-            </p>
-          </div>
-        ) : (
-          <div className="p-4">
-            <p className="text-sm text-center font-medium">{message}</p>
-          </div>
-        )}
+        <div className="toast-pop px-6 py-3">
+          <p className="text-lg text-center font-bold">{message}</p>
+        </div>
       </div>
     </Transition>
   )
