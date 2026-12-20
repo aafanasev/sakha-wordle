@@ -84,8 +84,6 @@ For pull requests that change the build, `.github/workflows/bundle-size.yml` bui
 
 Add answer words to `ANSWERS` in `src/constants/wordlist5.ts`, each with its definition (an empty string shows no definition). Append new words at the end: the key order is the daily schedule, so inserting or removing a word changes every later day's word. The schedule has already wrapped round (`index % WORDS.length`), so appending a word changes today's word too, and every later one. Use `src/constants/validGuesses5.ts` for additional accepted-but-not-answer words. Words must be exactly 5 characters (Yakut alphabet). The 6-letter mode works the same way with `ANSWERS_6` in `wordlist6.ts` and `validGuesses6.ts`, with words of exactly 6 characters.
 
-`data/` holds candidates, not part of the app. `5LetterWords.ts` and `6LetterWords.ts` map every 5- and 6-letter headword of «Саха тылын быһаарыылаах тылдьыта» that the keyboard can type to its attribution (part of speech and usage labels) and definition. `5LetterCandidates.ts` holds their nouns that are in neither 5-letter list, and `6LetterCandidates.ts` all their nouns. `5LetterSelected.ts` and `6LetterSelected.ts` are the nouns the owner chose from those, already split into the `src/constants` lists. Copy chosen words into `src/constants`; keep these lists out of `src`.
-
 ## Browser support
 
 `browserslist` in `package.json` sets the oldest browsers the production build runs on: Chrome 87, Edge 88, Firefox 78, Safari and iOS 14, Samsung Internet 14 and Opera 73. These all support ES2020, so Babel leaves modern syntax as it is; the earlier `>0.2%` targets reached IE 11 and made `main.js` about 9 KB bigger gzipped. Every browser on an iPhone uses the system's Safari, so on iOS the iOS version is what counts. In Analytics for October 12 – December 11, 2026, 4 of 1,702 active users were below this floor, and 3 of them looked like bots. Check Analytics (Explore → Free form: OS version, Browser, Browser version, Active users) before raising it.
@@ -110,7 +108,7 @@ When nobody is in the conversation to answer (`weekly-lessons` may change `.clau
 - Don't wait for approval. If something essential is unclear, comment on the issue with the question and stop.
 - Run these before opening a PR: `npm run lint`, `CI=true npm test`, `npm run build`, then `npm run e2e -- --project=desktop-chromium`.
 - Never delete or weaken a test to make it pass. If a test is wrong, say why in the PR.
-- Don't change `.github/`, `.claude/`, dependencies, the word lists in `src/constants`, `data/` or `docs/` unless the issue asks for it. Changing a word list changes the daily word, and `docs/` is the live site.
+- Don't change `.github/`, `.claude/`, dependencies, the word lists in `src/constants` or `docs/` unless the issue asks for it. Changing a word list changes the daily word, and `docs/` is the live site.
 - Don't write or reword Yakut text yourself. Ask the owner for the wording.
 - After 3 failed attempts at the same problem, open a draft PR that says what failed, and stop.
 - Never merge a PR or push to `main`.
