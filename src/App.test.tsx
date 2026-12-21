@@ -8,16 +8,22 @@ import {
   WIN_MESSAGES,
 } from './constants/strings'
 import { ALERT_TIME_MS, REVEAL_TIME_MS } from './constants/settings'
-import { WORDS } from './constants/wordlist5'
-import { VALID_GUESSES } from './constants/validGuesses5'
+import { WORDS_5 } from './constants/wordlist5'
+import { VALID_GUESSES_5 } from './constants/validGuesses5'
 import { WORDS_6 } from './constants/wordlist6'
 import { VALID_GUESSES_6 } from './constants/validGuesses6'
-import { log } from './lib/analytics'
+import { DEFINITIONS_6 } from './constants/definitions6'
 import { getGame, getWordOfDay, Mode } from './lib/words'
+import { log } from './lib/analytics'
 
-jest.mock('./lib/analytics')
+jest.mock('./lib/analytics', () => ({ log: jest.fn() }))
 
-const ALL_WORDS = [...WORDS, ...VALID_GUESSES, ...WORDS_6, ...VALID_GUESSES_6]
+const ALL_WORDS = [
+  ...WORDS_5,
+  ...VALID_GUESSES_5,
+  ...WORDS_6,
+  ...VALID_GUESSES_6,
+]
 
 const type = (word: string) => {
   word
@@ -75,8 +81,8 @@ test('keyboard contains all required letters', () => {
 })
 
 test('no repeated words in wordlist5 and validGuesses5', () => {
-  let validGuesses = new Set(VALID_GUESSES)
-  WORDS.forEach((word) => {
+  let validGuesses = new Set(VALID_GUESSES_5)
+  WORDS_5.forEach((word) => {
     expect(validGuesses).not.toContain(word)
   })
 })
@@ -89,12 +95,45 @@ test('no repeated words in wordlist6 and validGuesses6', () => {
 })
 
 test('each mode has words of its own length', () => {
-  ;[...WORDS, ...VALID_GUESSES].forEach((word) =>
+  ;[...WORDS_5, ...VALID_GUESSES_5].forEach((word) =>
     expect(Array.from(word)).toHaveLength(5)
   )
   ;[...WORDS_6, ...VALID_GUESSES_6].forEach((word) =>
     expect(Array.from(word)).toHaveLength(6)
   )
+})
+
+test('a rejected full-length guess is logged once per word', () => {
+  jest.useFakeTimers()
+  localStorage.clear()
+  window.history.replaceState(null, '', '/')
+  ;(log as jest.Mock).mockClear()
+  render(<App />)
+  const rejectedLogs = () =>
+    (log as jest.Mock).mock.calls.filter(([name]) => name === 'guess_rejected')
+  const rejected = 'ъъъъъ'
+  expect(ALL_WORDS).not.toContain(rejected)
+
+  // a row that is too short has its own alert, and isn't logged
+  type(rejected.slice(0, 3).toUpperCase())
+  expect(rejectedLogs()).toHaveLength(0)
+  fireEvent.keyUp(window, { key: 'Backspace', code: 'Backspace' })
+  fireEvent.keyUp(window, { key: 'Backspace', code: 'Backspace' })
+  fireEvent.keyUp(window, { key: 'Backspace', code: 'Backspace' })
+
+  type(rejected.toUpperCase())
+  expect(rejectedLogs()).toHaveLength(1)
+  expect(log).toHaveBeenCalledWith('guess_rejected', {
+    word: rejected,
+    mode: 5,
+  })
+
+  // pressing Enter again on the same word isn't counted twice
+  fireEvent.keyUp(window, { key: 'Enter', code: 'Enter' })
+  expect(rejectedLogs()).toHaveLength(1)
+
+  localStorage.clear()
+  jest.useRealTimers()
 })
 
 test('the mode switch shows the board and keeps the game of each mode', () => {
@@ -107,7 +146,7 @@ test('the mode switch shows the board and keeps the game of each mode', () => {
       .children.length
 
   expect(cellsInRow()).toBe(5)
-  type(WORDS[0].toUpperCase())
+  type(WORDS_5[0].toUpperCase())
 
   // the switch waits until the row has turned
   const six = screen.getByTitle(MODE_OPTION_TEXT(6))
@@ -125,7 +164,7 @@ test('the mode switch shows the board and keeps the game of each mode', () => {
     solution: getGame(6).solution,
   })
   expect(JSON.parse(localStorage.getItem('gameState')!)).toEqual({
-    guesses: [WORDS[0].toUpperCase()],
+    guesses: [WORDS_5[0].toUpperCase()],
     solution: getGame(5).solution,
   })
 
@@ -301,7 +340,7 @@ describe('analytics events of a finished game', () => {
       .mock.calls.filter(([name]) => /^game_(won|lost)$/.test(name))
 
   const wrongWord = (mode: Mode) =>
-    (mode === 5 ? WORDS : WORDS_6).find(
+    (mode === 5 ? WORDS_5 : WORDS_6).find(
       (word) => word !== getGame(mode).solution
     )!
 
@@ -364,4 +403,23 @@ describe('analytics events of a finished game', () => {
       first_guess: wrong.toLowerCase(),
     })
   })
+})
+
+test('a won game shows the definition once it has loaded', async () => {
+  localStorage.clear()
+  window.history.replaceState(null, '', '#6')
+  const { solution } = getGame(6)
+  localStorage.setItem(
+    'gameState6',
+    JSON.stringify({ guesses: [solution], solution })
+  )
+  render(<App />)
+
+  // the result screen opens at once, and the definition arrives after it
+  expect(
+    await screen.findByText(DEFINITIONS_6[solution.toLowerCase()])
+  ).toBeInTheDocument()
+
+  localStorage.clear()
+  window.history.replaceState(null, '', '/')
 })
