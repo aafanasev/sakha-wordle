@@ -5,7 +5,7 @@
 //
 // This file is loaded on its own after the board is on screen (see
 // lib/definitions.ts), so it adds nothing to the first load.
-export const DEFINITIONS: Record<string, string> = {
+export const DEFINITIONS_5: Record<string, string> = {
   төрүт:
     'Ким эмэ өбүгэтэ; ким эмэ төрөөбүт-үөскээбит силиһэ-мутуга, удьуора, ууһа',
   солко: 'Килэрийэн көстөр, кылааккай, киһи этигэр сыстыбат халтарыҥнас таҥас',

@@ -10,7 +10,7 @@ const importers: Record<Mode, () => Promise<Definitions>> = {
   5: () =>
     import(
       /* webpackChunkName: "definitions5" */ '../constants/definitions5'
-    ).then((m) => m.DEFINITIONS),
+    ).then((m) => m.DEFINITIONS_5),
   6: () =>
     import(
       /* webpackChunkName: "definitions6" */ '../constants/definitions6'

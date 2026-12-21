@@ -4,8 +4,8 @@
 // This order is the order the words are played in: never insert, remove or
 // reorder a word, or past and current days change. Append new words at the
 // end, add their definitions to definitions5.ts, and add an era for them to
-// SCHEDULE below.
-export const WORDS = [
+// SCHEDULE_5 below.
+export const WORDS_5 = [
   'төрүт',
   'солко',
   'эрээт',
@@ -289,6 +289,6 @@ export const WORDS = [
 // Days before an era keep their words. After appending words, add an era dated
 // after the release reaches the live site; never change an era that has begun.
 // The first era's date is the start of the schedule.
-export const SCHEDULE: { from: string; words: number }[] = [
+export const SCHEDULE_5: { from: string; words: number }[] = [
   { from: '2022-01-01', words: 275 },
 ]

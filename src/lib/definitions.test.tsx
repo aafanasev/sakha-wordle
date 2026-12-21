@@ -1,12 +1,12 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react'
-import { WORDS } from '../constants/wordlist5'
+import { WORDS_5 } from '../constants/wordlist5'
 import { WORDS_6 } from '../constants/wordlist6'
-import { DEFINITIONS } from '../constants/definitions5'
+import { DEFINITIONS_5 } from '../constants/definitions5'
 import { DEFINITIONS_6 } from '../constants/definitions6'
 
 test.each([
-  [5, WORDS, DEFINITIONS],
+  [5, WORDS_5, DEFINITIONS_5],
   [6, WORDS_6, DEFINITIONS_6],
 ] as const)(
   'the %i-letter definitions list every answer word, in order',
