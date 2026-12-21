@@ -8,13 +8,18 @@ import {
   WIN_MESSAGES,
 } from './constants/strings'
 import { ALERT_TIME_MS, REVEAL_TIME_MS } from './constants/settings'
-import { WORDS } from './constants/wordlist5'
-import { VALID_GUESSES } from './constants/validGuesses5'
+import { WORDS_5 } from './constants/wordlist5'
+import { VALID_GUESSES_5 } from './constants/validGuesses5'
 import { WORDS_6 } from './constants/wordlist6'
 import { VALID_GUESSES_6 } from './constants/validGuesses6'
 import { getGame, getWordOfDay, Mode } from './lib/words'
 
-const ALL_WORDS = [...WORDS, ...VALID_GUESSES, ...WORDS_6, ...VALID_GUESSES_6]
+const ALL_WORDS = [
+  ...WORDS_5,
+  ...VALID_GUESSES_5,
+  ...WORDS_6,
+  ...VALID_GUESSES_6,
+]
 
 const type = (word: string) => {
   word
@@ -72,8 +77,8 @@ test('keyboard contains all required letters', () => {
 })
 
 test('no repeated words in wordlist5 and validGuesses5', () => {
-  let validGuesses = new Set(VALID_GUESSES)
-  WORDS.forEach((word) => {
+  let validGuesses = new Set(VALID_GUESSES_5)
+  WORDS_5.forEach((word) => {
     expect(validGuesses).not.toContain(word)
   })
 })
@@ -86,7 +91,7 @@ test('no repeated words in wordlist6 and validGuesses6', () => {
 })
 
 test('each mode has words of its own length', () => {
-  ;[...WORDS, ...VALID_GUESSES].forEach((word) =>
+  ;[...WORDS_5, ...VALID_GUESSES_5].forEach((word) =>
     expect(Array.from(word)).toHaveLength(5)
   )
   ;[...WORDS_6, ...VALID_GUESSES_6].forEach((word) =>
@@ -104,7 +109,7 @@ test('the mode switch shows the board and keeps the game of each mode', () => {
       .children.length
 
   expect(cellsInRow()).toBe(5)
-  type(WORDS[0].toUpperCase())
+  type(WORDS_5[0].toUpperCase())
 
   // the switch waits until the row has turned
   const six = screen.getByTitle(MODE_OPTION_TEXT(6))
@@ -122,7 +127,7 @@ test('the mode switch shows the board and keeps the game of each mode', () => {
     solution: getGame(6).solution,
   })
   expect(JSON.parse(localStorage.getItem('gameState')!)).toEqual({
-    guesses: [WORDS[0].toUpperCase()],
+    guesses: [WORDS_5[0].toUpperCase()],
     solution: getGame(5).solution,
   })
 

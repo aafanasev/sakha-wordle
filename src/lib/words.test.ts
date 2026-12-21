@@ -1,5 +1,5 @@
 import { getSchedulePosition, getWordOfDay, ScheduleEra } from './words'
-import { SCHEDULE, WORDS } from '../constants/wordlist5'
+import { SCHEDULE_5, WORDS_5 } from '../constants/wordlist5'
 import { SCHEDULE_6, WORDS_6 } from '../constants/wordlist6'
 
 // Run with TZ set to a zone with daylight saving time (such as
@@ -73,7 +73,7 @@ describe('schedule eras', () => {
 })
 
 describe.each([
-  [5, SCHEDULE, WORDS],
+  [5, SCHEDULE_5, WORDS_5],
   [6, SCHEDULE_6, WORDS_6],
 ] as const)('the %i-letter schedule', (mode, schedule, words) => {
   test('has its era dates in order, each once', () => {
@@ -108,23 +108,26 @@ test.each([
 })
 
 test('appending words to the 5-letter list changes no day before their era', () => {
-  const grown = [...SCHEDULE, { from: '2027-01-10', words: WORDS.length + 30 }]
+  const grown = [
+    ...SCHEDULE_5,
+    { from: '2027-01-10', words: WORDS_5.length + 30 },
+  ]
   const start = new Date(2022, 0, 1)
   const daysTo = (date: Date) =>
     Math.round((date.valueOf() - start.valueOf()) / 86400000)
   const eraDay = daysTo(new Date(2027, 0, 10))
   for (let day = 0; day < eraDay; day++) {
     expect(getSchedulePosition(grown, day)).toBe(
-      getSchedulePosition(SCHEDULE, day)
+      getSchedulePosition(SCHEDULE_5, day)
     )
   }
   // From the era on, the rest of the current pass comes first, then the new
   // words, then the next pass.
-  const before = getSchedulePosition(SCHEDULE, eraDay - 1)
-  const rest = WORDS.length - 1 - before
+  const before = getSchedulePosition(SCHEDULE_5, eraDay - 1)
+  const rest = WORDS_5.length - 1 - before
   for (let i = 0; i < rest + 30 + 2; i++) {
     expect(getSchedulePosition(grown, eraDay + i)).toBe(
-      (before + 1 + i) % (WORDS.length + 30)
+      (before + 1 + i) % (WORDS_5.length + 30)
     )
   }
 })

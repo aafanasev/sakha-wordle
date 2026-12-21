@@ -350,7 +350,7 @@ export const ANSWERS_6: Record<string, string> = {
 
 export const WORDS_6 = Object.keys(ANSWERS_6)
 
-// The schedule of the six-letter words, as SCHEDULE in wordlist5.ts. The first
+// The schedule of the six-letter words, as SCHEDULE_5 in wordlist5.ts. The first
 // era's date is launch day, №1.
 export const SCHEDULE_6: { from: string; words: number }[] = [
   { from: '2026-12-12', words: 250 },

@@ -1,5 +1,5 @@
-import { ANSWERS, SCHEDULE, WORDS } from '../constants/wordlist5'
-import { VALID_GUESSES } from '../constants/validGuesses5'
+import { ANSWERS_5, SCHEDULE_5, WORDS_5 } from '../constants/wordlist5'
+import { VALID_GUESSES_5 } from '../constants/validGuesses5'
 import { ANSWERS_6, SCHEDULE_6, WORDS_6 } from '../constants/wordlist6'
 import { VALID_GUESSES_6 } from '../constants/validGuesses6'
 
@@ -10,7 +10,7 @@ export const MODES: Mode[] = [5, 6]
 export const DEFAULT_MODE: Mode = 5
 
 // From `from` (YYYY-MM-DD, local time), the daily word cycles through the
-// first `words` words. See SCHEDULE in constants/wordlist5.ts.
+// first `words` words. See SCHEDULE_5 in constants/wordlist5.ts.
 export type ScheduleEra = { from: string; words: number }
 
 type ModeConfig = {
@@ -25,10 +25,10 @@ type ModeConfig = {
 
 const MODE_CONFIGS: Record<Mode, ModeConfig> = {
   5: {
-    answers: ANSWERS,
-    words: WORDS,
-    validGuesses: VALID_GUESSES,
-    schedule: SCHEDULE,
+    answers: ANSWERS_5,
+    words: WORDS_5,
+    validGuesses: VALID_GUESSES_5,
+    schedule: SCHEDULE_5,
     firstNumber: 0,
   },
   6: {
