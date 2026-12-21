@@ -3,7 +3,7 @@ import {
   ChartBarIcon,
   CogIcon,
 } from '@heroicons/react/outline'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { ModeSwitch } from './components/mode/ModeSwitch'
 import { Alert } from './components/alerts/Alert'
 import { Grid } from './components/grid/Grid'
@@ -38,6 +38,9 @@ import { useWakeLock } from './hooks/useWakeLock'
 type Props = {
   mode: Mode
   onModeChange: (mode: Mode) => void
+  // Rejected words already logged, each with its mode and puzzle, so repeating
+  // one isn't counted twice.
+  rejectedWords: Set<string>
   isDarkMode: boolean
   handleDarkMode: (isDark: boolean) => void
   keyboardLayout: string
@@ -51,6 +54,7 @@ type Props = {
 export const Game = ({
   mode,
   onModeChange,
+  rejectedWords,
   isDarkMode,
   handleDarkMode,
   keyboardLayout,
@@ -72,8 +76,6 @@ export const Game = ({
   const wasWonOnOpen = savedGuesses.includes(solution)
 
   const [currentGuess, setCurrentGuess] = useState('')
-  // Words already reported as rejected in this game, so repeating one isn't counted twice.
-  const rejectedWords = useRef(new Set<string>())
   const [isGameWon, setIsGameWon] = useState(wasWonOnOpen)
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false)
   const [isNotEnoughLetters, setIsNotEnoughLetters] = useState(false)
@@ -158,8 +160,9 @@ export const Game = ({
 
     if (!game.isWordInWordList(currentGuess)) {
       const word = currentGuess.toLowerCase()
-      if (!rejectedWords.current.has(word)) {
-        rejectedWords.current.add(word)
+      const rejection = `${mode}:${game.solutionIndex}:${word}`
+      if (!rejectedWords.has(rejection)) {
+        rejectedWords.add(rejection)
         log('guess_rejected', { word, mode })
       }
       setIsWordNotFoundAlertOpen(true)

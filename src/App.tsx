@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { Game } from './Game'
 import { log } from './lib/analytics'
 import { DEFAULT_MODE, Mode, parseMode } from './lib/words'
@@ -38,6 +38,9 @@ function App() {
     localStorage.getItem('vibration') !== 'off'
   )
 
+  // Kept here, since switching modes mounts Game afresh.
+  const rejectedWords = useRef(new Set<string>())
+
   useEffect(() => {
     if (isDarkMode) {
       document.documentElement.classList.add('dark')
@@ -46,7 +49,9 @@ function App() {
     }
   }, [isDarkMode])
 
-  useEffect(() => {
+  // Saved before the switch is painted: an ordinary effect runs a moment later,
+  // and leaving the page in between would lose the mode.
+  useLayoutEffect(() => {
     saveModeToLocalStorage(mode)
     showModeInUrl(mode)
   }, [mode])
@@ -87,6 +92,7 @@ function App() {
       key={mode}
       mode={mode}
       onModeChange={handleMode}
+      rejectedWords={rejectedWords.current}
       isDarkMode={isDarkMode}
       handleDarkMode={handleDarkMode}
       keyboardLayout={keyboardLayout}
