@@ -3,9 +3,10 @@
 // sentence of the word's entry in «Саха тылын быһаарыылаах тылдьыта», without
 // its part-of-speech labels; an empty string shows the word alone.
 //
-// The order of the keys is the daily schedule: inserting or removing a word
-// changes the word of every day after it.
-export const ANSWERS: Record<string, string> = {
+// The order of the keys is the order the words are played in: never insert,
+// remove or reorder a word, or past and current days change. Append new words
+// at the end, and add an era for them to SCHEDULE_5 below.
+export const ANSWERS_5: Record<string, string> = {
   төрүт:
     'Ким эмэ өбүгэтэ; ким эмэ төрөөбүт-үөскээбит силиһэ-мутуга, удьуора, ууһа',
   солко: 'Килэрийэн көстөр, кылааккай, киһи этигэр сыстыбат халтарыҥнас таҥас',
@@ -364,4 +365,14 @@ export const ANSWERS: Record<string, string> = {
   олбох: 'Олорор сиргэ уурар, тэлгиир сымнаҕас тэллэх (тирии, таҥас)',
 }
 
-export const WORDS = Object.keys(ANSWERS)
+export const WORDS_5 = Object.keys(ANSWERS_5)
+
+// From each era's date (local time), the daily word cycles through the first
+// `words` answers. On an era's first day the cycle carries on from where it had
+// got to, so the rest of the current pass is played before the new words.
+// Days before an era keep their words. After appending words, add an era dated
+// after the release reaches the live site; never change an era that has begun.
+// The first era's date is the start of the schedule.
+export const SCHEDULE_5: { from: string; words: number }[] = [
+  { from: '2022-01-01', words: 275 },
+]

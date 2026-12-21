@@ -4,8 +4,9 @@
 // быһаарыылаах тылдьыта», without its part-of-speech labels; an empty
 // string shows the word alone.
 //
-// The order of the keys is the daily schedule: inserting or removing a word
-// changes the word of every day after it.
+// The order of the keys is the order the words are played in: never insert,
+// remove or reorder a word, or past and current days change. Append new words
+// at the end, and add an era for them to SCHEDULE_6 below.
 export const ANSWERS_6: Record<string, string> = {
   олоҥхо:
     'Бухатыырдар геройдуу сырыыларын тустарынан норуот эпическэй поэмаларын уопсай ааттара, саха омук героическай эпоһа',
@@ -348,3 +349,9 @@ export const ANSWERS_6: Record<string, string> = {
 }
 
 export const WORDS_6 = Object.keys(ANSWERS_6)
+
+// The schedule of the six-letter words, as SCHEDULE_5 in wordlist5.ts. The first
+// era's date is launch day, №1.
+export const SCHEDULE_6: { from: string; words: number }[] = [
+  { from: '2026-12-12', words: 250 },
+]
