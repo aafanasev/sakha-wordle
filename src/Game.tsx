@@ -3,7 +3,7 @@ import {
   ChartBarIcon,
   CogIcon,
 } from '@heroicons/react/outline'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { ModeSwitch } from './components/mode/ModeSwitch'
 import { Alert } from './components/alerts/Alert'
 import { Grid } from './components/grid/Grid'
@@ -71,6 +71,8 @@ export const Game = ({
   const wasWonOnOpen = savedGuesses.includes(solution)
 
   const [currentGuess, setCurrentGuess] = useState('')
+  // Words already reported as rejected in this game, so repeating one isn't counted twice.
+  const rejectedWords = useRef(new Set<string>())
   const [isGameWon, setIsGameWon] = useState(wasWonOnOpen)
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false)
   const [isNotEnoughLetters, setIsNotEnoughLetters] = useState(false)
@@ -148,6 +150,11 @@ export const Game = ({
     }
 
     if (!game.isWordInWordList(currentGuess)) {
+      const word = currentGuess.toLowerCase()
+      if (!rejectedWords.current.has(word)) {
+        rejectedWords.current.add(word)
+        log('guess_rejected', { word, mode })
+      }
       setIsWordNotFoundAlertOpen(true)
       return setTimeout(() => {
         setIsWordNotFoundAlertOpen(false)

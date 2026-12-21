@@ -13,6 +13,9 @@ import { VALID_GUESSES } from './constants/validGuesses5'
 import { WORDS_6 } from './constants/wordlist6'
 import { VALID_GUESSES_6 } from './constants/validGuesses6'
 import { getGame, getWordOfDay, Mode } from './lib/words'
+import { log } from './lib/analytics'
+
+jest.mock('./lib/analytics', () => ({ log: jest.fn() }))
 
 const ALL_WORDS = [...WORDS, ...VALID_GUESSES, ...WORDS_6, ...VALID_GUESSES_6]
 
@@ -92,6 +95,39 @@ test('each mode has words of its own length', () => {
   ;[...WORDS_6, ...VALID_GUESSES_6].forEach((word) =>
     expect(Array.from(word)).toHaveLength(6)
   )
+})
+
+test('a rejected full-length guess is logged once per word', () => {
+  jest.useFakeTimers()
+  localStorage.clear()
+  window.history.replaceState(null, '', '/')
+  ;(log as jest.Mock).mockClear()
+  render(<App />)
+  const rejectedLogs = () =>
+    (log as jest.Mock).mock.calls.filter(([name]) => name === 'guess_rejected')
+  const rejected = 'ъъъъъ'
+  expect(ALL_WORDS).not.toContain(rejected)
+
+  // a row that is too short has its own alert, and isn't logged
+  type(rejected.slice(0, 3).toUpperCase())
+  expect(rejectedLogs()).toHaveLength(0)
+  fireEvent.keyUp(window, { key: 'Backspace', code: 'Backspace' })
+  fireEvent.keyUp(window, { key: 'Backspace', code: 'Backspace' })
+  fireEvent.keyUp(window, { key: 'Backspace', code: 'Backspace' })
+
+  type(rejected.toUpperCase())
+  expect(rejectedLogs()).toHaveLength(1)
+  expect(log).toHaveBeenCalledWith('guess_rejected', {
+    word: rejected,
+    mode: 5,
+  })
+
+  // pressing Enter again on the same word isn't counted twice
+  fireEvent.keyUp(window, { key: 'Enter', code: 'Enter' })
+  expect(rejectedLogs()).toHaveLength(1)
+
+  localStorage.clear()
+  jest.useRealTimers()
 })
 
 test('the mode switch shows the board and keeps the game of each mode', () => {
