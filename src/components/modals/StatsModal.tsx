@@ -10,6 +10,7 @@ import {
   canShareNatively,
 } from '../../lib/share'
 import { Game } from '../../lib/words'
+import { useDefinition } from '../../lib/definitions'
 import { BaseModal } from './BaseModal'
 import { XIcon } from '../icons/XIcon'
 import { ShareIcon } from '@heroicons/react/outline'
@@ -48,8 +49,8 @@ const WordCard = ({
   game: Game
   isGameLost: boolean
 }) => {
-  const { solution } = game
-  const definition = game.getDefinition(solution)
+  const { mode, solution } = game
+  const definition = useDefinition(mode, solution)
   return (
     <div className="mt-3 mb-4">
       {isGameLost && <SectionTitle>{ANSWER_TEXT}</SectionTitle>}

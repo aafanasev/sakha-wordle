@@ -11,6 +11,8 @@ import { WORDS_5 } from '../src/constants/wordlist5'
 import { VALID_GUESSES_5 } from '../src/constants/validGuesses5'
 import { WORDS_6 } from '../src/constants/wordlist6'
 import { VALID_GUESSES_6 } from '../src/constants/validGuesses6'
+import { DEFINITIONS_5 } from '../src/constants/definitions5'
+import { DEFINITIONS_6 } from '../src/constants/definitions6'
 import { getGuessStatuses } from '../src/lib/statuses'
 import { getWordOfDay, Mode } from '../src/lib/words'
 
@@ -25,6 +27,14 @@ export const MODES: Mode[] = [5, 6]
 export const dayOf = (mode: Mode) => getWordOfDay(mode, NOW.valueOf())
 
 export const solutionOf = (mode: Mode) => dayOf(mode).solution
+
+// The day's definition, shown on the result screen.
+export const definitionOf = (mode: Mode) =>
+  (mode === 5 ? DEFINITIONS_5 : DEFINITIONS_6)[solutionOf(mode).toLowerCase()]
+
+// The separate file of a mode's definitions.
+export const definitionsFile = (mode: Mode) =>
+  new RegExp(`/static/js/definitions${mode}\\.[0-9a-f]+\\.chunk\\.js$`)
 
 // Valid words that aren't the day's word, the same ones on every run.
 export const wrongGuesses = (mode: Mode, count: number) => {

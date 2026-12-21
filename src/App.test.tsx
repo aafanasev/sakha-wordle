@@ -12,6 +12,7 @@ import { WORDS_5 } from './constants/wordlist5'
 import { VALID_GUESSES_5 } from './constants/validGuesses5'
 import { WORDS_6 } from './constants/wordlist6'
 import { VALID_GUESSES_6 } from './constants/validGuesses6'
+import { DEFINITIONS_6 } from './constants/definitions6'
 import { getGame, getWordOfDay, Mode } from './lib/words'
 
 const ALL_WORDS = [
@@ -281,4 +282,23 @@ test('vibration is on by default and can be turned off', () => {
 
   localStorage.removeItem('vibration')
   Reflect.deleteProperty(navigator, 'vibrate')
+})
+
+test('a won game shows the definition once it has loaded', async () => {
+  localStorage.clear()
+  window.history.replaceState(null, '', '#6')
+  const { solution } = getGame(6)
+  localStorage.setItem(
+    'gameState6',
+    JSON.stringify({ guesses: [solution], solution })
+  )
+  render(<App />)
+
+  // the result screen opens at once, and the definition arrives after it
+  expect(
+    await screen.findByText(DEFINITIONS_6[solution.toLowerCase()])
+  ).toBeInTheDocument()
+
+  localStorage.clear()
+  window.history.replaceState(null, '', '/')
 })

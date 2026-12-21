@@ -1,6 +1,6 @@
-import { ANSWERS_5, SCHEDULE_5, WORDS_5 } from '../constants/wordlist5'
+import { SCHEDULE_5, WORDS_5 } from '../constants/wordlist5'
 import { VALID_GUESSES_5 } from '../constants/validGuesses5'
-import { ANSWERS_6, SCHEDULE_6, WORDS_6 } from '../constants/wordlist6'
+import { SCHEDULE_6, WORDS_6 } from '../constants/wordlist6'
 import { VALID_GUESSES_6 } from '../constants/validGuesses6'
 
 // The number of letters of the day's word. Each mode has its own word of
@@ -14,7 +14,6 @@ export const DEFAULT_MODE: Mode = 5
 export type ScheduleEra = { from: string; words: number }
 
 type ModeConfig = {
-  answers: Record<string, string>
   words: string[]
   validGuesses: string[]
   // The first era's date is the schedule's first day.
@@ -25,14 +24,12 @@ type ModeConfig = {
 
 const MODE_CONFIGS: Record<Mode, ModeConfig> = {
   5: {
-    answers: ANSWERS_5,
     words: WORDS_5,
     validGuesses: VALID_GUESSES_5,
     schedule: SCHEDULE_5,
     firstNumber: 0,
   },
   6: {
-    answers: ANSWERS_6,
     words: WORDS_6,
     validGuesses: VALID_GUESSES_6,
     // Launch day, the first era's date, is №1. Days before it show that word
@@ -54,7 +51,6 @@ export type Game = {
   tomorrow: number
   isWordInWordList: (word: string) => boolean
   isWinningWord: (word: string) => boolean
-  getDefinition: (word: string) => string | undefined
 }
 
 // A YYYY-MM-DD date as a day count in UTC.
@@ -125,7 +121,6 @@ const getWordSet = (mode: Mode) => {
 // A mode's game for the day it is at `now`: call it when a board opens, so a
 // tab left open overnight gets the new word when it switches mode.
 export const getGame = (mode: Mode, now = Date.now()): Game => {
-  const { answers } = MODE_CONFIGS[mode]
   const wordSet = getWordSet(mode)
   const { solution, solutionIndex, tomorrow } = getWordOfDay(mode, now)
 
@@ -137,9 +132,6 @@ export const getGame = (mode: Mode, now = Date.now()): Game => {
     tomorrow,
     isWordInWordList: (word) => wordSet.has(word.toLowerCase()),
     isWinningWord: (word) => word === solution,
-    // The definition of an answer word, or undefined if it has none (not an
-    // answer word, or an empty string).
-    getDefinition: (word) => answers[word.toLowerCase()] || undefined,
   }
 }
 

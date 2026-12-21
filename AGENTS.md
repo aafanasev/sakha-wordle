@@ -54,10 +54,12 @@ For pull requests that change the build, `.github/workflows/bundle-size.yml` bui
 **Modes:** each mode (`Mode` = `5` | `6`) has its own word lists, schedule, saved game and statistics; settings are shared. The 5-letter mode keeps the storage keys from before modes (`gameState`, `gameStats`); the 6-letter one adds the mode to them (`gameState6`, `gameStats6`). `mode` in localStorage remembers the last mode, and `#5` / `#6` in the URL opens one.
 
 **Key data flow:**
-- `src/constants/wordlist5.ts` — `ANSWERS_5`, the answer words mapped to their definitions; `WORDS_5` is its keys in order; `SCHEDULE_5` is the dated eras that say how many of them the daily word cycles through
+- `src/constants/wordlist5.ts` — `WORDS_5`, the answer words in the order they are played; `SCHEDULE_5`, the dated eras that say how many of them the daily word cycles through
+- `src/constants/definitions5.ts` — `DEFINITIONS_5`, each answer word mapped to its definition, in the same order as `WORDS_5`
 - `src/constants/validGuesses5.ts` — additional accepted guesses that aren't answers
-- `src/constants/wordlist6.ts` (`ANSWERS_6`, `WORDS_6`, `SCHEDULE_6`) and `validGuesses6.ts` (`VALID_GUESSES_6`) — the same pair for the 6-letter mode
-- `src/lib/words.ts` — `GAMES[mode]`: each mode's solution, puzzle number, word-list check and definitions; `getWordOfDay(mode)` selects today's solution from the mode's word list with `getSchedulePosition`. Puzzle numbers count days from the first era's date: January 1, 2022 for 5 letters (numbered from 0), and launch day, December 12, 2026, for 6 letters (numbered №1)
+- `src/constants/wordlist6.ts` (`WORDS_6`, `SCHEDULE_6`), `definitions6.ts` (`DEFINITIONS_6`) and `validGuesses6.ts` (`VALID_GUESSES_6`) — the same for the 6-letter mode
+- `src/lib/words.ts` — `GAMES[mode]`: each mode's solution, puzzle number and word-list check; `getWordOfDay(mode)` selects today's solution from the mode's word list with `getSchedulePosition`. Puzzle numbers count days from the first era's date: January 1, 2022 for 5 letters (numbered from 0), and launch day, December 12, 2026, for 6 letters (numbered №1)
+- `src/lib/definitions.ts` — definitions are only shown on the result screen, so each mode's file is a separate chunk (`definitions5` / `definitions6`, about 11 KB gzipped each) kept out of `main.js`. `Game` starts loading it once the board is on screen; `useDefinition` shows the definition when it arrives, and nothing if loading fails. Never import `definitions5.ts` or `definitions6.ts` statically from app code: that puts them back into `main.js`
 - `src/lib/statuses.ts` — `getGuessStatuses(guess, solution)` / `getStatuses(guesses, solution)` compute per-character `CharStatus` (`absent` | `present` | `correct`)
 - `src/lib/stats.ts` + `src/lib/localStorage.ts` — persistence of game state and statistics in `localStorage`
 - `src/lib/analytics.ts` — Firebase Analytics wrapper (`log(eventName, params?)`)
@@ -82,7 +84,7 @@ For pull requests that change the build, `.github/workflows/bundle-size.yml` bui
 
 ## Adding New Words
 
-Add answer words to `ANSWERS_5` in `src/constants/wordlist5.ts`, each with its definition (an empty string shows no definition). Use `src/constants/validGuesses5.ts` for additional accepted-but-not-answer words. Words must be exactly 5 characters (Yakut alphabet). The 6-letter mode works the same way with `ANSWERS_6` and `SCHEDULE_6` in `wordlist6.ts` and `validGuesses6.ts`, with words of exactly 6 characters.
+Add answer words to `WORDS_5` in `src/constants/wordlist5.ts`, and each one's definition to `DEFINITIONS_5` in `definitions5.ts`, in the same order (an empty string shows no definition; a test checks the two lists match). Use `src/constants/validGuesses5.ts` for additional accepted-but-not-answer words. Words must be exactly 5 characters (Yakut alphabet). The 6-letter mode works the same way with `WORDS_6` and `SCHEDULE_6` in `wordlist6.ts`, `DEFINITIONS_6` in `definitions6.ts` and `validGuesses6.ts`, with words of exactly 6 characters.
 
 The daily word comes from `SCHEDULE_5` (or `SCHEDULE_6`), a list of eras `{ from: 'YYYY-MM-DD', words: N }`: from each era's date, the daily word cycles through the first N answers. On an era's first day the cycle carries on from where it had got to, so the rest of the current pass is played, then the new words. Days before an era keep their words. So:
 - **Append new answers at the end, and add one era** with the new total, dated after the release will be on the live site (at least the day after `npm run pack` is merged). Without it, the new words are never played, and a test fails.

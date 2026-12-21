@@ -1,5 +1,6 @@
 import {
   cells,
+  definitionOf,
   expect,
   guess,
   lostAlert,
@@ -75,6 +76,10 @@ for (const mode of MODES) {
       const guesses = [...wrongGuesses(mode, 3), solutionOf(mode)]
       await seedGame(page, mode, guesses)
       await openGame(page, mode)
+      // The result screen opens at once, before the definitions have loaded.
+      await expect(
+        statsDialog(page, mode).getByText(definitionOf(mode))
+      ).toBeVisible()
       await expectFinishedBoard(page, mode, guesses)
       await expectNoWinMessage(page, mode)
     })
