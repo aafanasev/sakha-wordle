@@ -12,7 +12,10 @@ import { WORDS } from './constants/wordlist5'
 import { VALID_GUESSES } from './constants/validGuesses5'
 import { WORDS_6 } from './constants/wordlist6'
 import { VALID_GUESSES_6 } from './constants/validGuesses6'
+import { log } from './lib/analytics'
 import { getGame, getWordOfDay, Mode } from './lib/words'
+
+jest.mock('./lib/analytics')
 
 const ALL_WORDS = [...WORDS, ...VALID_GUESSES, ...WORDS_6, ...VALID_GUESSES_6]
 
@@ -276,4 +279,89 @@ test('vibration is on by default and can be turned off', () => {
 
   localStorage.removeItem('vibration')
   Reflect.deleteProperty(navigator, 'vibrate')
+})
+
+describe('analytics events of a finished game', () => {
+  beforeEach(() => {
+    jest.useFakeTimers('modern')
+    jest.setSystemTime(new Date(2027, 0, 10, 12))
+    localStorage.clear()
+    jest.mocked(log).mockClear()
+  })
+
+  afterEach(() => {
+    localStorage.clear()
+    window.history.replaceState(null, '', '/')
+    jest.useRealTimers()
+  })
+
+  const gameEvents = () =>
+    jest
+      .mocked(log)
+      .mock.calls.filter(([name]) => /^game_(won|lost)$/.test(name))
+
+  const wrongWord = (mode: Mode) =>
+    (mode === 5 ? WORDS : WORDS_6).find(
+      (word) => word !== getGame(mode).solution
+    )!
+
+  test.each([5, 6] as Mode[])(
+    'game_won in mode %i sends the word, puzzle and first guess',
+    (mode) => {
+      window.history.replaceState(null, '', `/#${mode}`)
+      const { solution, solutionIndex } = getGame(mode)
+      const first = wrongWord(mode)
+      render(<App />)
+      type(first)
+      act(() => {
+        jest.advanceTimersByTime(REVEAL_TIME_MS * mode)
+      })
+      type(solution)
+
+      expect(gameEvents()).toHaveLength(1)
+      expect(log).toHaveBeenCalledWith('game_won', {
+        mode,
+        word: solution.toLowerCase(),
+        puzzle: solutionIndex,
+        first_guess: first.toLowerCase(),
+        guesses: 2,
+      })
+    }
+  )
+
+  test('game_won on the first guess has it as the first guess', () => {
+    window.history.replaceState(null, '', '/#5')
+    const { solution, solutionIndex } = getGame(5)
+    render(<App />)
+    type(solution)
+
+    expect(log).toHaveBeenCalledWith('game_won', {
+      mode: 5,
+      word: solution.toLowerCase(),
+      puzzle: solutionIndex,
+      first_guess: solution.toLowerCase(),
+      guesses: 1,
+    })
+  })
+
+  test('game_lost sends the word, puzzle and first guess', () => {
+    window.history.replaceState(null, '', '/#5')
+    const { solution, solutionIndex } = getGame(5)
+    const wrong = wrongWord(5)
+    render(<App />)
+    for (let i = 0; i < 6; i++) {
+      type(wrong)
+      act(() => {
+        jest.advanceTimersByTime(REVEAL_TIME_MS * 5)
+      })
+    }
+
+    expect(gameEvents()).toHaveLength(1)
+    expect(log).toHaveBeenCalledWith('game_lost', {
+      mode: 5,
+      word: solution.toLowerCase(),
+      puzzle: solutionIndex,
+      first_guess: wrong.toLowerCase(),
+    })
+  })
 })
