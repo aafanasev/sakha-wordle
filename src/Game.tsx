@@ -184,15 +184,21 @@ export const Game = ({
     ) {
       setGuesses([...guesses, currentGuess])
       setCurrentGuess('')
+      const gameParams = {
+        mode,
+        word: solution.toLowerCase(),
+        puzzle: game.solutionIndex,
+        first_guess: [...guesses, currentGuess][0].toLowerCase(),
+      }
 
       if (winningWord) {
-        log('game_won', { guesses: guesses.length + 1, mode })
+        log('game_won', { ...gameParams, guesses: guesses.length + 1 })
         setStats(addStatsForCompletedGame(stats, guesses.length, mode))
         return setIsGameWon(true)
       }
 
       if (guesses.length === MAX_CHALLENGES - 1) {
-        log('game_lost', { mode })
+        log('game_lost', gameParams)
         setStats(addStatsForCompletedGame(stats, guesses.length + 1, mode))
         setIsGameLost(true)
       }
