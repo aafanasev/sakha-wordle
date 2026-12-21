@@ -76,7 +76,7 @@ describe.each([
   [5, SCHEDULE, WORDS],
   [6, SCHEDULE_6, WORDS_6],
 ] as const)('the %i-letter schedule', (mode, schedule, words) => {
-  test('starts on its first day and has its eras in date order', () => {
+  test('has its era dates in order, each once', () => {
     schedule.forEach(({ from }) => expect(from).toMatch(/^\d{4}-\d{2}-\d{2}$/))
     const dates = schedule.map(({ from }) => from)
     expect([...dates].sort()).toEqual(dates)
