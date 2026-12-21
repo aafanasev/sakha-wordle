@@ -27,6 +27,7 @@ import {
 } from './constants/settings'
 import { log } from './lib/analytics'
 import { getGame, Mode } from './lib/words'
+import { loadDefinitions } from './lib/definitions'
 import { addStatsForCompletedGame, loadStats } from './lib/stats'
 import {
   loadGameStateFromLocalStorage,
@@ -87,6 +88,12 @@ export const Game = ({
   const [stats, setStats] = useState(() => loadStats(mode))
 
   useWakeLock(!isGameWon && !isGameLost)
+
+  // The definition is only shown on the result screen. Effects run after the
+  // board is on screen, so loading starts then, well before that screen opens.
+  useEffect(() => {
+    loadDefinitions(mode)
+  }, [mode])
 
   useEffect(() => {
     saveGameStateToLocalStorage({ guesses, solution }, mode)

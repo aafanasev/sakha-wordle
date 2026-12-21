@@ -8,6 +8,8 @@ import {
 } from '../src/constants/strings'
 import {
   cells,
+  definitionOf,
+  definitionsFile,
   expect,
   guess,
   lostAlert,
@@ -48,6 +50,7 @@ for (const mode of MODES) {
       const dialog = statsDialog(page, mode)
       await expect(dialog).toBeVisible()
       await expect(dialog.getByText(solutionOf(mode))).toBeAttached()
+      await expect(dialog.getByText(definitionOf(mode))).toBeVisible()
       await expect(statValue(dialog, TOTAL_TRIES_TEXT)).toHaveText('1')
       await expect(statValue(dialog, SUCCESS_RATE_TEXT)).toHaveText('100%')
       await expect(statValue(dialog, CURRENT_STREAK_TEXT)).toHaveText('1')
@@ -60,6 +63,24 @@ for (const mode of MODES) {
         totalGames: 1,
         successRate: 100,
       })
+    })
+
+    test('wins without the definition when its file fails to load', async ({
+      page,
+    }) => {
+      let requested = false
+      await page.route(definitionsFile(mode), (route) => {
+        requested = true
+        return route.abort()
+      })
+      await openGame(page, mode)
+      await guess(page, mode, solutionOf(mode))
+
+      const dialog = statsDialog(page, mode)
+      await expect(dialog).toBeVisible()
+      await expect(dialog.getByText(solutionOf(mode))).toBeAttached()
+      await expect(dialog.getByText(definitionOf(mode))).toBeHidden()
+      expect(requested).toBe(true)
     })
 
     test('wins on the last guess', async ({ page }) => {
