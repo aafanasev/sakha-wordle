@@ -40,6 +40,10 @@ the new changes or serious ones missed before.
 
 ## Result
 
+You can't run the tests yourself. Before you post the summary, run `gh pr checks $ARGUMENTS`
+once and say which checks passed, failed or were still running. Don't wait for them, and
+leave out `claude-review`, which is this review. Go by this, not by what the description says passed.
+
 Post each finding as an inline comment on its line. Then post one summary comment with
 `gh pr comment`: the result, what is still open, and what you couldn't check.
 

@@ -24,6 +24,9 @@ jobs:
       # first result, before they finish. This makes Claude wait for them.
       CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: 1
     permissions:
+      # `gh pr checks` needs these two.
+      checks: read
+      statuses: read
       contents: read
       issues: read
       pull-requests: write
@@ -61,7 +64,7 @@ jobs:
           prompt: /review-pr ${{ github.event.pull_request.number }}
           claude_args: >-
             --max-turns 60
-            --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh issue view:*),mcp__github_inline_comment__create_inline_comment"
+            --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh pr comment:*),Bash(gh issue view:*),mcp__github_inline_comment__create_inline_comment"
             --json-schema '{"type":"object","properties":{"result":{"type":"string","enum":["pass","fail"]},"summary":{"type":"string"}},"required":["result","summary"]}'
 
       - name: Report the result
