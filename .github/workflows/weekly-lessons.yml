@@ -27,6 +27,7 @@ jobs:
     # For this job's own steps. Claude works with the Claude app's token, because GitHub
     # doesn't start CI for a PR opened with the job's token.
     permissions:
+      actions: read
       contents: read
       issues: read
       pull-requests: read
@@ -38,32 +39,44 @@ jobs:
 
       - run: git switch -c "$BRANCH"
 
-      # The job checks Claude's answer against this list, so no PR is skipped unnoticed.
-      # 8 days, because GitHub can start a scheduled run hours late.
-      - name: Get the PRs closed since the last run
-        # Adds pipefail. Without it, a failed `gh api` would leave an empty list and pass.
+      # Claude gets everything as files, and the job fails if it leaves one unread. Left to
+      # fetch PRs itself, it was refused some commands and then judged PRs by their titles.
+      - name: Download the recent PRs, comments and issues
+        # Adds pipefail, so a failed `gh api` fails the step.
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          echo closed-prs.json >> .git/info/exclude
+          echo lessons/ >> .git/info/exclude
+          mkdir lessons
+          repo="repos/$GITHUB_REPOSITORY"
+          # 8 days, because GitHub can start a scheduled run hours late.
           since=$(date -u -d '8 days ago' +%Y-%m-%dT%H:%M:%SZ)
-          gh api --method GET --paginate search/issues -f per_page=100 \
-            -f q="repo:$GITHUB_REPOSITORY is:pr is:closed closed:>=$since" \
-            --jq '.items[] | {number, title, url: .html_url, closed_at, merged_at: .pull_request.merged_at}' \
-            | jq -s 'sort_by(.number)' > closed-prs.json
-          jq -r '"\(length) closed PRs: \(map("#\(.number)") | join(" "))"' closed-prs.json
+          get() { gh api --method GET --paginate "$@"; }
 
-      # `gh pr view` doesn't show inline comments.
-      - name: Get the recent inline review comments
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          echo review-comments.json >> .git/info/exclude
-          gh api --method GET --paginate "repos/$GITHUB_REPOSITORY/pulls/comments" \
-            -f since="$(date -u -d '14 days ago' +%Y-%m-%dT%H:%M:%SZ)" \
-            --jq '.[] | {pr: .pull_request_url, author: .user.login, path, line, body, created_at}' \
-            > review-comments.json
+          prs=$(get search/issues -f per_page=100 --jq '.items[].number' \
+            -f q="repo:$GITHUB_REPOSITORY is:pr is:closed closed:>=$since")
+          for n in $prs; do
+            branch=$(gh api "$repo/pulls/$n" --jq .head.ref)
+            {
+              gh api "$repo/pulls/$n" --jq '"# PR #\(.number): \(.title)\n\(.html_url)\nClosed \(.closed_at), \(if .merged_at then "merged" else "not merged" end)\n\n\(.body // "")"'
+              printf '\n# Commits\n'
+              get "$repo/pulls/$n/commits" --jq '.[] | "- \(.commit.committer.date) \(.sha[:7]) \(.commit.message | split("\n")[0])"'
+              printf '\n# Failed runs on the branch %s\n' "$branch"
+              get "$repo/actions/runs" -f branch="$branch" -f status=failure -f created=">=$since" \
+                --jq '.workflow_runs[] | "- \(.created_at) \(.head_sha[:7]) \(.name) \(.html_url)"'
+              printf '\n# Reviews and comments\n'
+              get "$repo/pulls/$n/reviews" --jq '.[] | "## \(.user.login), \(.submitted_at), \(.state)\n\(.body)\n"'
+              get "$repo/issues/$n/comments" --jq '.[] | select(.body | startswith("<!-- bundle-size -->") | not) | "## \(.user.login), \(.created_at)\n\(.body)\n"'
+            } > "lessons/pr-$n.md"
+          done
+          get "$repo/pulls/comments" -f since="$since" \
+            --jq '.[] | "## PR #\(.pull_request_url | split("/")[-1]), \(.path):\(.line), \(.user.login), \(.created_at)\n\(.body)\n"' \
+            > lessons/inline-comments.md
+          get "$repo/issues" -f state=all -f since="$since" \
+            --jq '.[] | select(.pull_request | not) | "# Issue #\(.number) (\(.state)): \(.title)\n\(.html_url), created \(.created_at)\n\(.body // "")\n"' \
+            > lessons/issues.md
+          wc -c lessons/*
 
       - uses: actions/setup-node@v4
         with:
@@ -91,6 +104,7 @@ jobs:
       - name: Write the summary
         env:
           RESULT: ${{ steps.learn.outputs.structured_output }}
+          LOG: ${{ steps.learn.outputs.execution_file }}
         run: |
           if [ -z "$RESULT" ]; then
             echo "::error::Claude gave no result. See the log of the step above."
@@ -101,15 +115,15 @@ jobs:
             "", .summary, "",
             (.prs | sort_by(.number)[] | "- #\(.number): \(.finding)")
           ' <<< "$RESULT" >> "$GITHUB_STEP_SUMMARY"
-          missing=$(jq -r --argjson result "$RESULT" \
-            'map(.number) - ($result.prs | map(.number)) | map("#\(.)") | join(" ")' closed-prs.json)
-          if [ -n "$missing" ]; then
-            echo "Not covered: $missing" >> "$GITHUB_STEP_SUMMARY"
-            echo "::error::Claude didn't cover these closed PRs: $missing"
+          read=$(jq -r '.. | objects | select(.type == "tool_use" and .name == "Read") | .input.file_path' "$LOG")
+          unread=$(for file in lessons/*; do grep -qF "$file" <<< "$read" || echo "$file"; done | xargs)
+          if [ -n "$unread" ]; then
+            echo "Not read: $unread" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Claude didn't read these files: $unread"
             exit 1
           fi
 
-      # A refused command can hide PRs or comments from Claude, and the log only counts them.
+      # A refused command can hide something from Claude, and the log only counts them.
       - name: List the commands Claude was refused
         if: always() && steps.learn.outputs.execution_file != ''
         env:
