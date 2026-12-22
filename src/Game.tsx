@@ -187,7 +187,6 @@ export const Game = ({
     ) {
       setGuesses([...guesses, currentGuess])
       setCurrentGuess('')
-      // No mode: the word's length tells it.
       const gameParams = {
         word: solution.toLowerCase(),
         puzzle: game.solutionIndex,
