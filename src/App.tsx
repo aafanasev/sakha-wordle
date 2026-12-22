@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect } from 'react'
 import { Game } from './Game'
 import { log } from './lib/analytics'
 import { DEFAULT_MODE, Mode, parseMode } from './lib/words'
@@ -37,9 +37,6 @@ function App() {
   const [isVibrationOn, setIsVibrationOn] = useState(
     localStorage.getItem('vibration') !== 'off'
   )
-
-  // Kept here, since switching modes mounts Game afresh.
-  const rejectedWords = useRef(new Set<string>())
 
   useEffect(() => {
     if (isDarkMode) {
@@ -92,7 +89,6 @@ function App() {
       key={mode}
       mode={mode}
       onModeChange={handleMode}
-      rejectedWords={rejectedWords.current}
       isDarkMode={isDarkMode}
       handleDarkMode={handleDarkMode}
       keyboardLayout={keyboardLayout}

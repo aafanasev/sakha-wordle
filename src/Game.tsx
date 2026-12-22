@@ -38,9 +38,6 @@ import { useWakeLock } from './hooks/useWakeLock'
 type Props = {
   mode: Mode
   onModeChange: (mode: Mode) => void
-  // Rejected words already logged, each with its mode and puzzle, so repeating
-  // one isn't counted twice.
-  rejectedWords: Set<string>
   isDarkMode: boolean
   handleDarkMode: (isDark: boolean) => void
   keyboardLayout: string
@@ -54,7 +51,6 @@ type Props = {
 export const Game = ({
   mode,
   onModeChange,
-  rejectedWords,
   isDarkMode,
   handleDarkMode,
   keyboardLayout,
@@ -159,12 +155,7 @@ export const Game = ({
     }
 
     if (!game.isWordInWordList(currentGuess)) {
-      const word = currentGuess.toLowerCase()
-      const rejection = `${mode}:${game.solutionIndex}:${word}`
-      if (!rejectedWords.has(rejection)) {
-        rejectedWords.add(rejection)
-        log('guess_rejected', { word })
-      }
+      log('guess_rejected', { word: currentGuess.toLowerCase() })
       setIsWordNotFoundAlertOpen(true)
       return setTimeout(() => {
         setIsWordNotFoundAlertOpen(false)
