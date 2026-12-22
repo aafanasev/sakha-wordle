@@ -163,7 +163,7 @@ export const Game = ({
       const rejection = `${mode}:${game.solutionIndex}:${word}`
       if (!rejectedWords.has(rejection)) {
         rejectedWords.add(rejection)
-        log('guess_rejected', { word, mode })
+        log('guess_rejected', { word })
       }
       setIsWordNotFoundAlertOpen(true)
       return setTimeout(() => {
@@ -187,8 +187,8 @@ export const Game = ({
     ) {
       setGuesses([...guesses, currentGuess])
       setCurrentGuess('')
+      // No mode: the word's length tells it.
       const gameParams = {
-        mode,
         word: solution.toLowerCase(),
         puzzle: game.solutionIndex,
         first_guess: [...guesses, currentGuess][0].toLowerCase(),

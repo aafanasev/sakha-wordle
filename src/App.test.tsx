@@ -125,7 +125,6 @@ test('a rejected full-length guess is logged once per word', () => {
   expect(rejectedLogs()).toHaveLength(1)
   expect(log).toHaveBeenCalledWith('guess_rejected', {
     word: rejected,
-    mode: 5,
   })
 
   // pressing Enter again on the same word isn't counted twice
@@ -153,9 +152,7 @@ test('a rejected word is logged once per puzzle, even after switching modes', ()
   type('ЪЪЪЪЪ')
   switchAwayAndBack()
   type('ЪЪЪЪЪ')
-  expect(rejectedLogs()).toEqual([
-    ['guess_rejected', { mode: 5, word: 'ъъъъъ' }],
-  ])
+  expect(rejectedLogs()).toEqual([['guess_rejected', { word: 'ъъъъъ' }]])
 
   // the next day's puzzle counts the word again
   jest.setSystemTime(new Date(2027, 0, 11, 12))
@@ -390,7 +387,6 @@ describe('analytics events of a finished game', () => {
 
       expect(gameEvents()).toHaveLength(1)
       expect(log).toHaveBeenCalledWith('game_won', {
-        mode,
         word: solution.toLowerCase(),
         puzzle: solutionIndex,
         first_guess: first.toLowerCase(),
@@ -406,7 +402,6 @@ describe('analytics events of a finished game', () => {
     type(solution)
 
     expect(log).toHaveBeenCalledWith('game_won', {
-      mode: 5,
       word: solution.toLowerCase(),
       puzzle: solutionIndex,
       first_guess: solution.toLowerCase(),
@@ -428,7 +423,6 @@ describe('analytics events of a finished game', () => {
 
     expect(gameEvents()).toHaveLength(1)
     expect(log).toHaveBeenCalledWith('game_lost', {
-      mode: 5,
       word: solution.toLowerCase(),
       puzzle: solutionIndex,
       first_guess: wrong.toLowerCase(),
