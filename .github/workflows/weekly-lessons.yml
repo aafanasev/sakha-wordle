@@ -28,6 +28,7 @@ jobs:
     # doesn't start CI for a PR opened with the job's token.
     permissions:
       contents: read
+      issues: read
       pull-requests: read
       id-token: write
     steps:
@@ -36,6 +37,20 @@ jobs:
           fetch-depth: 0
 
       - run: git switch -c "$BRANCH"
+
+      # The job checks Claude's answer against this list, so no PR is skipped unnoticed.
+      # 8 days, because GitHub can start a scheduled run hours late.
+      - name: Get the PRs closed since the last run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo closed-prs.json >> .git/info/exclude
+          since=$(date -u -d '8 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          gh api --method GET --paginate search/issues -f per_page=100 \
+            -f q="repo:$GITHUB_REPOSITORY is:pr is:closed closed:>=$since" \
+            --jq '.items[] | {number, title, url: .html_url, closed_at, merged_at: .pull_request.merged_at}' \
+            | jq -s 'sort_by(.number)' > closed-prs.json
+          jq -r '"\(length) closed PRs: \(map("#\(.number)") | join(" "))"' closed-prs.json
 
       # `gh pr view` doesn't show inline comments.
       - name: Get the recent inline review comments
@@ -67,9 +82,9 @@ jobs:
           prompt: /weekly-lessons
           claude_args: >-
             --max-turns 150
-            --allowedTools "Read,Grep,Glob,Edit,Write,Agent,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git switch:*),Bash(git fetch:*),Bash(git push origin claude/*),Bash(git push -u origin claude/*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh pr create:*),Bash(gh pr edit:*),Bash(gh issue view:*),Bash(gh run list:*),Bash(gh run view:*),Bash(npm run lint),Bash(npm run fix),Bash(npm run build),Bash(npm test:*),Bash(CI=true npm test:*)"
+            --allowedTools "Read,Grep,Glob,Edit,Write,Agent,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git switch:*),Bash(git fetch:*),Bash(git push origin claude/*),Bash(git push -u origin claude/*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh pr create:*),Bash(gh pr edit:*),Bash(gh issue list:*),Bash(gh issue view:*),Bash(gh run list:*),Bash(gh run view:*),Bash(npm run lint),Bash(npm run fix),Bash(npm run build),Bash(npm test:*),Bash(CI=true npm test:*)"
             --disallowedTools "Bash(gh pr merge:*)"
-            --json-schema '{"type":"object","properties":{"pr_url":{"type":"string"},"summary":{"type":"string"}},"required":["summary"]}'
+            --json-schema '{"type":"object","properties":{"pr_url":{"type":"string"},"summary":{"type":"string"},"prs":{"type":"array","items":{"type":"object","properties":{"number":{"type":"integer"},"finding":{"type":"string"}},"required":["number","finding"]}}},"required":["summary","prs"]}'
 
       - name: Write the summary
         env:
@@ -79,4 +94,24 @@ jobs:
             echo "::error::Claude gave no result. See the log of the step above."
             exit 1
           fi
-          jq -r '(.pr_url // "" | if . == "" then "No PR this week." else "PR: " + . end), "", .summary' <<< "$RESULT" >> "$GITHUB_STEP_SUMMARY"
+          jq -r '
+            (.pr_url // "" | if . == "" then "No PR this week." else "PR: " + . end),
+            "", .summary, "",
+            (.prs | sort_by(.number)[] | "- #\(.number): \(.finding)")
+          ' <<< "$RESULT" >> "$GITHUB_STEP_SUMMARY"
+          missing=$(jq -r --argjson result "$RESULT" \
+            'map(.number) - ($result.prs | map(.number)) | map("#\(.)") | join(" ")' closed-prs.json)
+          if [ -n "$missing" ]; then
+            echo "Not covered: $missing" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Claude didn't cover these closed PRs: $missing"
+            exit 1
+          fi
+
+      # A refused command can hide PRs or comments from Claude, and the log only counts them.
+      - name: List the commands Claude was refused
+        if: always() && steps.learn.outputs.execution_file != ''
+        env:
+          LOG: ${{ steps.learn.outputs.execution_file }}
+        run: |
+          jq -r '.[] | select(.type == "result") | .permission_denials[]?
+            | "\(.tool_name): \(.tool_input.command // .tool_input.file_path // "" | gsub("\n"; " "))"' "$LOG"
