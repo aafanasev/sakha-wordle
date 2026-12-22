@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - e2e/live.js
+      - scripts/live.js
       - .github/workflows/live.yml
 
 jobs:
@@ -30,4 +30,4 @@ jobs:
         with:
           node-version: 22
       # The CDN can serve the old files for up to 10 minutes after a deployment.
-      - run: node e2e/live.js --wait 15
+      - run: node scripts/live.js --wait 15

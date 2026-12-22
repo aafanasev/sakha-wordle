@@ -11,7 +11,6 @@ on:
       - 'postcss.config.js'
       - '.env'
       - 'e2e/**'
-      - '!e2e/live.js'
       - 'playwright.config.ts'
       - '.github/workflows/e2e.yml'
   push:
@@ -27,7 +26,6 @@ on:
       - 'postcss.config.js'
       - '.env'
       - 'e2e/**'
-      - '!e2e/live.js'
       - 'playwright.config.ts'
       - '.github/workflows/e2e.yml'
 
