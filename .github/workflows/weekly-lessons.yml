@@ -39,10 +39,10 @@ jobs:
 
       - run: git switch -c "$BRANCH"
 
-      # Claude gets everything as files, and the job fails if it leaves one unread. Left to
-      # fetch PRs itself, it was refused some commands and then judged PRs by their titles.
+      # Claude gets everything as files, and the job fails if it leaves one unopened. Left to
+      # fetch PRs itself, it was refused some commands and then skipped what it couldn't get.
       - name: Download the recent PRs, comments and issues
-        # Adds pipefail, so a failed `gh api` fails the step.
+        # Unlike the default shell, `bash` fails the step when `gh` fails before a pipe.
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -54,24 +54,26 @@ jobs:
           since=$(date -u -d '8 days ago' +%Y-%m-%dT%H:%M:%SZ)
           get() { gh api --method GET --paginate "$@"; }
 
+          # Search finds the closed PRs directly, instead of paging through every closed PR.
           prs=$(get search/issues -f per_page=100 --jq '.items[].number' \
             -f q="repo:$GITHUB_REPOSITORY is:pr is:closed closed:>=$since")
           for n in $prs; do
-            branch=$(gh api "$repo/pulls/$n" --jq .head.ref)
+            pr=$(gh api "$repo/pulls/$n")
+            branch=$(jq -r .head.ref <<< "$pr")
             {
-              gh api "$repo/pulls/$n" --jq '"# PR #\(.number): \(.title)\n\(.html_url)\nClosed \(.closed_at), \(if .merged_at then "merged" else "not merged" end)\n\n\(.body // "")"'
+              jq -r '"# PR #\(.number): \(.title)\n\(.html_url)\nClosed \(.closed_at), \(if .merged_at then "merged" else "not merged" end)\n\n\(.body // "")"' <<< "$pr"
               printf '\n# Commits\n'
               get "$repo/pulls/$n/commits" --jq '.[] | "- \(.commit.committer.date) \(.sha[:7]) \(.commit.message | split("\n")[0])"'
               printf '\n# Failed runs on the branch %s\n' "$branch"
-              get "$repo/actions/runs" -f branch="$branch" -f status=failure -f created=">=$since" \
+              get "$repo/actions/runs" -f branch="$branch" -f status=failure -f created=">=$(jq -r .created_at <<< "$pr")" \
                 --jq '.workflow_runs[] | "- \(.created_at) \(.head_sha[:7]) \(.name) \(.html_url)"'
               printf '\n# Reviews and comments\n'
               get "$repo/pulls/$n/reviews" --jq '.[] | "## \(.user.login), \(.submitted_at), \(.state)\n\(.body)\n"'
-              get "$repo/issues/$n/comments" --jq '.[] | select(.body | startswith("<!-- bundle-size -->") | not) | "## \(.user.login), \(.created_at)\n\(.body)\n"'
+              get "$repo/issues/$n/comments" --jq '.[] | select(.body | startswith("<!--") | not) | "## \(.user.login), \(.created_at)\n\(.body)\n"'
             } > "lessons/pr-$n.md"
           done
-          get "$repo/pulls/comments" -f since="$since" \
-            --jq '.[] | "## PR #\(.pull_request_url | split("/")[-1]), \(.path):\(.line), \(.user.login), \(.created_at)\n\(.body)\n"' \
+          get "$repo/pulls/comments" -f since="$(date -u -d '14 days ago' +%Y-%m-%dT%H:%M:%SZ)" \
+            --jq '.[] | "## PR #\(.pull_request_url | split("/")[-1]), \(.path):\(.line // .original_line), \(.user.login), \(.created_at)\n\(.body)\n"' \
             > lessons/inline-comments.md
           get "$repo/issues" -f state=all -f since="$since" \
             --jq '.[] | select(.pull_request | not) | "# Issue #\(.number) (\(.state)): \(.title)\n\(.html_url), created \(.created_at)\n\(.body // "")\n"' \
@@ -101,7 +103,7 @@ jobs:
             --disallowedTools "Bash(gh pr merge:*)"
             --json-schema '{"type":"object","properties":{"pr_url":{"type":"string"},"summary":{"type":"string"},"prs":{"type":"array","items":{"type":"object","properties":{"number":{"type":"integer"},"finding":{"type":"string"}},"required":["number","finding"]}}},"required":["summary","prs"]}'
 
-      - name: Write the summary
+      - name: Write the summary and check that Claude read everything
         env:
           RESULT: ${{ steps.learn.outputs.structured_output }}
           LOG: ${{ steps.learn.outputs.execution_file }}
@@ -115,11 +117,14 @@ jobs:
             "", .summary, "",
             (.prs | sort_by(.number)[] | "- #\(.number): \(.finding)")
           ' <<< "$RESULT" >> "$GITHUB_STEP_SUMMARY"
-          read=$(jq -r '.. | objects | select(.type == "tool_use" and .name == "Read") | .input.file_path' "$LOG")
-          unread=$(for file in lessons/*; do grep -qF "$file" <<< "$read" || echo "$file"; done | xargs)
-          if [ -n "$unread" ]; then
-            echo "Not read: $unread" >> "$GITHUB_STEP_SUMMARY"
-            echo "::error::Claude didn't read these files: $unread"
+          shopt -s nullglob  # A week can have no closed PRs.
+          opened=$(jq -r '.. | objects | select(.type == "tool_use" and .name == "Read") | .input.file_path' "$LOG")
+          unopened=$(for file in lessons/*; do grep -qF "$file" <<< "$opened" || echo "$file"; done | xargs)
+          covered=$(jq -r '.prs[] | "lessons/pr-\(.number).md"' <<< "$RESULT")
+          missing=$(for file in lessons/pr-*.md; do grep -qxF "$file" <<< "$covered" || echo "$file"; done | xargs)
+          if [ -n "$unopened$missing" ]; then
+            printf '\nNot opened: %s\n\nNot in the list: %s\n' "${unopened:-none}" "${missing:-none}" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Claude didn't open: ${unopened:-none}. Missing from its list: ${missing:-none}."
             exit 1
           fi
 
@@ -130,4 +135,4 @@ jobs:
           LOG: ${{ steps.learn.outputs.execution_file }}
         run: |
           jq -r '.[] | select(.type == "result") | .permission_denials[]?
-            | "\(.tool_name): \(.tool_input.command // .tool_input.file_path // "" | gsub("\n"; " "))"' "$LOG"
+            | "\(.tool_name): \(.tool_input | .command // .file_path // tojson | gsub("\\s+"; " "))"' "$LOG"
