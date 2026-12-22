@@ -41,6 +41,8 @@ jobs:
       # The job checks Claude's answer against this list, so no PR is skipped unnoticed.
       # 8 days, because GitHub can start a scheduled run hours late.
       - name: Get the PRs closed since the last run
+        # Adds pipefail. Without it, a failed `gh api` would leave an empty list and pass.
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
