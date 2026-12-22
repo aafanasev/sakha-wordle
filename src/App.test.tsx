@@ -136,6 +136,37 @@ test('a rejected full-length guess is logged once per word', () => {
   jest.useRealTimers()
 })
 
+test('a rejected word is logged once per puzzle, even after switching modes', () => {
+  jest.useFakeTimers('modern')
+  jest.setSystemTime(new Date(2027, 0, 10, 12))
+  localStorage.clear()
+  window.history.replaceState(null, '', '/')
+  ;(log as jest.Mock).mockClear()
+  render(<App />)
+  const rejectedLogs = () =>
+    (log as jest.Mock).mock.calls.filter(([name]) => name === 'guess_rejected')
+  const switchAwayAndBack = () => {
+    fireEvent.click(screen.getByTitle(MODE_OPTION_TEXT(6)))
+    fireEvent.click(screen.getByTitle(MODE_OPTION_TEXT(5)))
+  }
+
+  type('ЪЪЪЪЪ')
+  switchAwayAndBack()
+  type('ЪЪЪЪЪ')
+  expect(rejectedLogs()).toEqual([
+    ['guess_rejected', { mode: 5, word: 'ъъъъъ' }],
+  ])
+
+  // the next day's puzzle counts the word again
+  jest.setSystemTime(new Date(2027, 0, 11, 12))
+  switchAwayAndBack()
+  type('ЪЪЪЪЪ')
+  expect(rejectedLogs()).toHaveLength(2)
+
+  localStorage.clear()
+  jest.useRealTimers()
+})
+
 test('the mode switch shows the board and keeps the game of each mode', () => {
   jest.useFakeTimers()
   localStorage.clear()

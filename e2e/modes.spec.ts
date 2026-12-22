@@ -70,6 +70,17 @@ test('remembers the last mode played', async ({ page }) => {
   await expect(page).toHaveURL(/#6$/)
 })
 
+test('saves the mode as soon as it is switched', async ({ page }) => {
+  await openGame(page, 5)
+  // Read in the same task as the click: leaving the page right after a switch
+  // must not lose it.
+  const saved = await modeRadio(page, 6).evaluate((radio: HTMLElement) => {
+    radio.click()
+    return { mode: localStorage.getItem('mode'), hash: window.location.hash }
+  })
+  expect(saved).toEqual({ mode: '6', hash: '#6' })
+})
+
 test('a link to a mode switches an open game', async ({ page }) => {
   await openGame(page, 5)
   await page.evaluate(() => (window.location.hash = '#6'))

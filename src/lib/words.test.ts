@@ -107,27 +107,27 @@ test.each([
   ).toBe(word.toUpperCase())
 })
 
-test('appending words to the 5-letter list changes no day before their era', () => {
-  const grown = [
-    ...SCHEDULE_5,
-    { from: '2027-01-10', words: WORDS_5.length + 30 },
-  ]
+test('appending words to a long-running list changes no day before their era', () => {
+  // Its own schedule, not SCHEDULE_5: a real era may be dated after this one.
+  const count = 275
+  const schedule = [{ from: '2022-01-01', words: count }]
+  const grown = [...schedule, { from: '2027-01-10', words: count + 30 }]
   const start = new Date(2022, 0, 1)
   const daysTo = (date: Date) =>
     Math.round((date.valueOf() - start.valueOf()) / 86400000)
   const eraDay = daysTo(new Date(2027, 0, 10))
   for (let day = 0; day < eraDay; day++) {
     expect(getSchedulePosition(grown, day)).toBe(
-      getSchedulePosition(SCHEDULE_5, day)
+      getSchedulePosition(schedule, day)
     )
   }
   // From the era on, the rest of the current pass comes first, then the new
   // words, then the next pass.
-  const before = getSchedulePosition(SCHEDULE_5, eraDay - 1)
-  const rest = WORDS_5.length - 1 - before
+  const before = getSchedulePosition(schedule, eraDay - 1)
+  const rest = count - 1 - before
   for (let i = 0; i < rest + 30 + 2; i++) {
     expect(getSchedulePosition(grown, eraDay + i)).toBe(
-      (before + 1 + i) % (WORDS_5.length + 30)
+      (before + 1 + i) % (count + 30)
     )
   }
 })
