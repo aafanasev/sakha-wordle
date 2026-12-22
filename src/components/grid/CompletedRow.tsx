@@ -6,6 +6,7 @@ type Props = {
   solution: string
   isRevealing?: boolean
   isCompact?: boolean
+  isWinning?: boolean
 }
 
 export const CompletedRow = ({
@@ -13,11 +14,12 @@ export const CompletedRow = ({
   solution,
   isRevealing,
   isCompact,
+  isWinning,
 }: Props) => {
   const statuses = getGuessStatuses(guess, solution)
 
   return (
-    <div className="flex justify-center mb-1">
+    <div className="flex justify-center mb-1" data-testid="row">
       {guess.split('').map((letter, i) => (
         <Cell
           key={i}
@@ -27,6 +29,7 @@ export const CompletedRow = ({
           isRevealing={isRevealing}
           isCompleted
           isCompact={isCompact}
+          isWinning={isWinning}
         />
       ))}
     </div>

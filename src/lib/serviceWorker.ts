@@ -2,23 +2,29 @@ import { loadGameStateFromLocalStorage, StoredGameState } from './localStorage'
 import { getWordOfDay, Mode } from './words'
 
 // Registers the service worker (src/service-worker.ts) and decides when a new
-// version of the app takes over. The answer lists have wrapped around, so
-// adding a word changes today's word: a player must not play today's game on
-// an outdated copy. A new version therefore takes over, with a reload, only
-// while the board on screen hasn't started today's puzzle; otherwise it waits
+// version of the app takes over. Players should get new versions quickly, but
+// a reload must never interrupt a puzzle in progress or lose typed letters. A
+// new version therefore takes over, with a reload, only while the board on
+// screen hasn't started today's puzzle; otherwise it waits
 // until that is safe, on a later visit or when the app comes back to the
 // foreground. If it takes over anyway, as it does once the last tab of the old
 // version closes, words.ts keeps a started puzzle's word for the rest of the
-// day. A reload resumes any mode's started puzzle the same way.
+// day, in case a release changed it (schedule eras should prevent that). A
+// reload resumes any mode's started puzzle the same way.
 
 // The board on screen: its mode, and the puzzle number it opened with.
 let board: { mode: Mode; day: number } | null = null
 let hasTyped = false
+// Set once the worker is registered: retries a waiting version, and a reload
+// owed to one that has taken over, now that it may be safe.
+let retryUpdate = () => {}
 
-// Called when a board opens. Letters typed on an earlier board are gone.
+// Called when a board opens. Letters typed on an earlier board are gone, so
+// a switch to an untouched board lets a held-back version take over.
 export const noteBoard = (mode: Mode, day: number) => {
   board = { mode, day }
   hasTyped = false
+  retryUpdate()
 }
 
 // Called on every letter typed, so that a reload can't lose them.
@@ -38,7 +44,7 @@ export const hasStartedToday = (
   boardDay === today &&
   (typed || (stored?.day === today && stored.guesses.length > 0))
 
-const isPlaying = () =>
+export const isPlaying = () =>
   board !== null &&
   hasStartedToday(
     loadGameStateFromLocalStorage(board.mode),
@@ -84,7 +90,7 @@ export const createUpdater = (isPlaying: () => boolean, reload: () => void) => {
   }
 }
 
-const watch = (
+export const watch = (
   registration: ServiceWorkerRegistration,
   updater: ReturnType<typeof createUpdater>
 ) => {
@@ -101,6 +107,11 @@ const watch = (
         takeOverIfWaiting()
       }
     })
+
+  retryUpdate = () => {
+    takeOverIfWaiting()
+    updater.onResume()
+  }
 
   // Installed on an earlier visit, but the player had started that day's game.
   takeOverIfWaiting()

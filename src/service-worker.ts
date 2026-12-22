@@ -9,11 +9,18 @@
 // which decides whether a reload is safe, or once the last tab of the old
 // version closes; lib/words.ts then keeps a started puzzle's word.
 
-import { createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
+import {
+  addPlugins,
+  createHandlerBoundToURL,
+  precacheAndRoute,
+} from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
+import { rejectEmptyResponses } from './lib/precache'
 
 declare const self: ServiceWorkerGlobalScope
 
+// An empty file fails the installation instead of being cached.
+addPlugins([rejectEmptyResponses])
 precacheAndRoute(self.__WB_MANIFEST)
 
 // Opening the site gets the cached page. Addresses of files, such as the Yandex

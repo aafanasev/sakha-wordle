@@ -3,7 +3,7 @@ import {
   ChartBarIcon,
   CogIcon,
 } from '@heroicons/react/outline'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { ModeSwitch } from './components/mode/ModeSwitch'
 import { Alert } from './components/alerts/Alert'
 import { Grid } from './components/grid/Grid'
@@ -28,6 +28,7 @@ import {
 import { log } from './lib/analytics'
 import { getGame, Mode } from './lib/words'
 import { noteBoard, noteInput } from './lib/serviceWorker'
+import { loadDefinitions } from './lib/definitions'
 import { addStatsForCompletedGame, loadStats } from './lib/stats'
 import {
   loadGameStateFromLocalStorage,
@@ -62,37 +63,44 @@ export const Game = ({
   const [game] = useState(() => getGame(mode))
   const { solution, wordLength } = game
 
+  // The saved game of today's word, read once when the board opens.
+  const [savedGuesses] = useState<string[]>(() => {
+    const loaded = loadGameStateFromLocalStorage(mode)
+    // A state saved on another day can have the same word, now that the
+    // list has wrapped around; states saved before `day` was added have none.
+    const isToday =
+      loaded?.day === undefined || loaded.day === game.solutionIndex
+    return loaded?.solution === solution && isToday ? loaded.guesses : []
+  })
+  // A game won before the board opened (a reload, or a switch of mode)
+  // opens its statistics at once: the win message is for the winning guess.
+  const wasWonOnOpen = savedGuesses.includes(solution)
+
   const [currentGuess, setCurrentGuess] = useState('')
-  const [isGameWon, setIsGameWon] = useState(false)
+  // Words already reported as rejected in this game, so repeating one isn't counted twice.
+  const rejectedWords = useRef(new Set<string>())
+  const [isGameWon, setIsGameWon] = useState(wasWonOnOpen)
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false)
   const [isNotEnoughLetters, setIsNotEnoughLetters] = useState(false)
-  const [isStatsModalOpen, setIsStatsModalOpen] = useState(false)
+  const [isStatsModalOpen, setIsStatsModalOpen] = useState(wasWonOnOpen)
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false)
   const [isWordNotFoundAlertOpen, setIsWordNotFoundAlertOpen] = useState(false)
-  const [isGameLost, setIsGameLost] = useState(false)
+  const [isGameLost, setIsGameLost] = useState(
+    savedGuesses.length === MAX_CHALLENGES && !wasWonOnOpen
+  )
   const [successAlert, setSuccessAlert] = useState('')
   const [isRevealing, setIsRevealing] = useState(false)
-  const [guesses, setGuesses] = useState<string[]>(() => {
-    const loaded = loadGameStateFromLocalStorage(mode)
-    if (
-      loaded?.solution !== solution ||
-      (loaded.day !== undefined && loaded.day !== game.solutionIndex)
-    ) {
-      return []
-    }
-    const gameWasWon = loaded.guesses.includes(solution)
-    if (gameWasWon) {
-      setIsGameWon(true)
-    }
-    if (loaded.guesses.length === MAX_CHALLENGES && !gameWasWon) {
-      setIsGameLost(true)
-    }
-    return loaded.guesses
-  })
+  const [guesses, setGuesses] = useState(savedGuesses)
 
   const [stats, setStats] = useState(() => loadStats(mode))
 
   useWakeLock(!isGameWon && !isGameLost)
+
+  // The definition is only shown on the result screen. Effects run after the
+  // board is on screen, so loading starts then, well before that screen opens.
+  useEffect(() => {
+    loadDefinitions(mode)
+  }, [mode])
 
   useEffect(() => {
     saveGameStateToLocalStorage(
@@ -109,7 +117,7 @@ export const Game = ({
     // Cleared on unmount, so a switch of mode does not open the other
     // mode's modal.
     const timers: ReturnType<typeof setTimeout>[] = []
-    if (isGameWon) {
+    if (isGameWon && !wasWonOnOpen) {
       timers.push(
         setTimeout(() => {
           setSuccessAlert(
@@ -133,7 +141,7 @@ export const Game = ({
       )
     }
     return () => timers.forEach(clearTimeout)
-  }, [isGameWon, isGameLost, wordLength])
+  }, [isGameWon, isGameLost, wasWonOnOpen, wordLength])
 
   const onChar = (value: string) => {
     if (
@@ -162,6 +170,11 @@ export const Game = ({
     }
 
     if (!game.isWordInWordList(currentGuess)) {
+      const word = currentGuess.toLowerCase()
+      if (!rejectedWords.current.has(word)) {
+        rejectedWords.current.add(word)
+        log('guess_rejected', { word, mode })
+      }
       setIsWordNotFoundAlertOpen(true)
       return setTimeout(() => {
         setIsWordNotFoundAlertOpen(false)
@@ -184,15 +197,21 @@ export const Game = ({
     ) {
       setGuesses([...guesses, currentGuess])
       setCurrentGuess('')
+      const gameParams = {
+        mode,
+        word: solution.toLowerCase(),
+        puzzle: game.solutionIndex,
+        first_guess: [...guesses, currentGuess][0].toLowerCase(),
+      }
 
       if (winningWord) {
-        log('game_won', { guesses: guesses.length + 1, mode })
+        log('game_won', { ...gameParams, guesses: guesses.length + 1 })
         setStats(addStatsForCompletedGame(stats, guesses.length, mode))
         return setIsGameWon(true)
       }
 
       if (guesses.length === MAX_CHALLENGES - 1) {
-        log('game_lost', { mode })
+        log('game_lost', gameParams)
         setStats(addStatsForCompletedGame(stats, guesses.length + 1, mode))
         setIsGameLost(true)
       }
@@ -240,6 +259,8 @@ export const Game = ({
         currentGuess={currentGuess}
         solution={solution}
         isRevealing={isRevealing}
+        // The winning row jumps once its tiles have turned over.
+        isWinning={isGameWon && !wasWonOnOpen && !isRevealing}
       />
       <Keyboard
         onChar={onChar}

@@ -1,4 +1,11 @@
-import { createUpdater, hasStartedToday } from './serviceWorker'
+import {
+  createUpdater,
+  hasStartedToday,
+  isPlaying,
+  noteBoard,
+  watch,
+} from './serviceWorker'
+import { getWordOfDay } from './words'
 
 const TODAY = 1804
 
@@ -94,5 +101,52 @@ describe('createUpdater', () => {
     playing = false
     updater.onResume()
     expect(reload).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('watch', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    // A page served by the previous version.
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: { controller: {} },
+    })
+  })
+
+  afterEach(() => {
+    localStorage.clear()
+    delete (navigator as { serviceWorker?: unknown }).serviceWorker
+  })
+
+  test('a version held back by a started game takes over on a switch to an untouched board', () => {
+    const day5 = getWordOfDay(5)
+    localStorage.setItem(
+      'gameState',
+      JSON.stringify({
+        guesses: ['САХАЛ'],
+        solution: day5.solution,
+        day: day5.solutionIndex,
+      })
+    )
+    noteBoard(5, day5.solutionIndex)
+
+    // Installed while the 5-letter game is started: it waits.
+    const waiting = { postMessage: jest.fn() }
+    const registration = {
+      waiting,
+      installing: null,
+      addEventListener: jest.fn(),
+      update: jest.fn(() => Promise.resolve()),
+    }
+    watch(
+      registration as unknown as ServiceWorkerRegistration,
+      createUpdater(isPlaying, jest.fn())
+    )
+    expect(waiting.postMessage).not.toHaveBeenCalled()
+
+    // The tab stays visible, and the player switches to the 6-letter board.
+    noteBoard(6, getWordOfDay(6).solutionIndex)
+    expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
   })
 })

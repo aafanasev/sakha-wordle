@@ -11,7 +11,7 @@ export const CurrentRow = ({ guess, wordLength, isCompact }: Props) => {
   const emptyCells = Array.from(Array(wordLength - splitGuess.length))
 
   return (
-    <div className="flex justify-center mb-1">
+    <div className="flex justify-center mb-1" data-testid="row">
       {splitGuess.map((letter, i) => (
         <Cell key={i} value={letter} isCompact={isCompact} />
       ))}

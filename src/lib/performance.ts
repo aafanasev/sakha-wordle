@@ -1,5 +1,3 @@
-import { firebaseApp } from './firebase'
-
 // Load timings from real players, sent to Firebase Performance Monitoring
 // (Performance in the Firebase console). Its page load trace records LCP, INP,
 // CLS and FCP on its own, but can't be split by anything of ours. The app_start
@@ -59,8 +57,8 @@ export const reportLoadTimings = (returning: boolean) => {
   // The SDK loads after the page has, so that it doesn't slow down the load it
   // measures. It still gets the earlier timings, which the browser keeps.
   const start = () => {
-    import('firebase/performance')
-      .then(({ getPerformance, trace }) => {
+    Promise.all([import('firebase/performance'), import('./firebase')])
+      .then(([{ getPerformance, trace }, { firebaseApp }]) => {
         const perf = getPerformance(firebaseApp)
         const navigationStart =
           performance.timeOrigin || Date.now() - performance.now()

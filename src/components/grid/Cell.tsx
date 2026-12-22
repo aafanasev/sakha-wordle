@@ -1,6 +1,6 @@
 import { CharStatus } from '../../lib/statuses'
 import classnames from 'classnames'
-import { REVEAL_TIME_MS } from '../../constants/settings'
+import { REVEAL_TIME_MS, WIN_JUMP_STEP_MS } from '../../constants/settings'
 
 type Props = {
   value?: string
@@ -10,6 +10,8 @@ type Props = {
   position?: number
   // Smaller cells, so that a 6-letter row fits a narrow phone.
   isCompact?: boolean
+  // In the winning row: the tile jumps, after the one on its left.
+  isWinning?: boolean
 }
 
 export const Cell = ({
@@ -19,10 +21,13 @@ export const Cell = ({
   isCompleted,
   position = 0,
   isCompact,
+  isWinning,
 }: Props) => {
   const isFilled = value && !isCompleted
   const shouldReveal = isRevealing && isCompleted
-  const animationDelay = `${position * REVEAL_TIME_MS}ms`
+  const animationDelay = isWinning
+    ? `${position * WIN_JUMP_STEP_MS}ms`
+    : `${position * REVEAL_TIME_MS}ms`
 
   const classes = classnames(
     'border-solid border-2 flex items-center justify-center mx-0.5 font-bold rounded dark:text-white',
@@ -39,12 +44,18 @@ export const Cell = ({
       'present shadowed bg-yellow-500 text-white border-yellow-500':
         status === 'present',
       'cell-fill-animation': isFilled,
-      'cell-reveal': shouldReveal,
+      'cell-reveal': shouldReveal && !isWinning,
+      'cell-win': isWinning,
     }
   )
 
   return (
-    <div className={classes} style={{ animationDelay }}>
+    <div
+      className={classes}
+      style={{ animationDelay }}
+      data-testid="cell"
+      data-status={status}
+    >
       <div className="letter-container" style={{ animationDelay }}>
         {value}
       </div>

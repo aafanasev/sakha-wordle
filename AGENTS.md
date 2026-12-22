@@ -1,0 +1,160 @@
+# AGENTS.md
+
+This file provides guidance to AI coding agents (Claude Code, Codex and others) when working with code in this repository. If a change makes something in this file wrong, update it in the same PR.
+
+## About the Project
+
+This is a Wordle clone localized for the **Yakut (Sakha) language** (`Сахалыы`), branded **Буордулу**. The game picks a daily 5-letter Yakut word and a daily 6-letter one, and gives players 6 attempts to guess each. A `5 | 6` switch in the header chooses the mode. The UI strings are in Yakut; the codebase is in TypeScript + React.
+
+**Logo:** four game tiles in a 2×2 grid spelling С А Х А, in white Inter ExtraBold (as outlines) on green `#22c55e`, yellow `#eab308`, slate `#64748b` and green. The green and yellow are the game's own tile colours (Tailwind `green-500`, `yellow-500`). On a 32-unit grid the tiles are 15 wide with a gap of 2 and corners of 3. `public/logo.svg` is the master. Below 48 px the letters can't be read, so the 16 and 32 px images inside `public/favicon.ico` are the coloured squares alone, drawn on whole pixels; don't regenerate them by plainly downscaling the master. `apple-touch-icon.png` and `logo-maskable512.png` put the grid on a full white square, because iOS shows transparency as black and Android crops icons to its own shape.
+
+## Commands
+
+```bash
+npm start          # Dev server
+npm test           # Run tests (watch mode by default)
+npm run lint       # Check formatting with Prettier
+npm run fix        # Auto-fix formatting with Prettier
+npm run build      # Production build
+npm run pack       # Full release: fix + test + build → output to /docs
+npm run e2e        # Browser tests (Playwright) against build/: run `npm run build` first
+```
+
+Run a single test file:
+```bash
+npm test -- --testPathPattern=App.test
+```
+
+Run the browser tests in one browser, or one file:
+```bash
+npm run e2e -- --project=desktop-chromium
+npm run e2e -- e2e/modes.spec.ts
+```
+
+The lint, test, browser test and bundle size workflows start only for the files in their `paths` lists. When a check starts to depend on a new file, such as a config file, add it there.
+
+## Browser Tests
+
+`e2e/` holds Playwright tests that play the production build, served by `e2e/server.js`, in the projects of `playwright.config.ts`: Chromium, Firefox and WebKit on a desktop, and Pixel 7, iPhone 14 and iPhone SE profiles (screen size, touch, user agent). `.github/workflows/e2e.yml` runs each project as its own job and uploads the HTML report when one fails. The tests:
+- fix the clock on December 20, 2026 in `Asia/Yakutsk`, and work out the day's words with `getWordOfDay`, so new words don't break them; wrong guesses come from the word lists
+- block every request that isn't to the local server (analytics), and fail on any uncaught page error
+- find tiles by `data-testid="row"` / `"cell"` and their colour by `data-status`, and keys by their names (Enter and Delete have `aria-label`s)
+- tap keys with `force`, since on iOS an invisible switch covers each key (see `Key.tsx`); Playwright can't press Cyrillic keys, so the physical keyboard test sends their `keyup` events
+
+`e2e/game.ts` has the shared helpers. Only Chromium is installed in Claude's cloud sessions: run the other projects in CI.
+
+## Bundle Size
+
+For pull requests that change the build, `.github/workflows/bundle-size.yml` builds the PR merged into its base branch, and the base itself, and comments on the PR with the size of each (gzipped, as the site serves it; images as they are), split into what loads on opening (`index.html` with the entry JS and CSS), JS chunks loaded later and other files. It updates the one comment on later pushes; a PR from a fork gets the report in the run's summary only. `.github/bundle-size.js` does the measuring: `node .github/bundle-size.js measure build > size.json`, then `compare base.json pr.json`. Files are matched by name without the content hash.
+
+## Architecture
+
+`src/App.tsx` holds the settings and the mode, and renders `src/Game.tsx` keyed by mode: `Game` holds all the game logic of one mode (a single stateful component), so switching modes mounts it afresh. There is no Redux or global state management — everything is local React state passed down as props.
+
+**Modes:** each mode (`Mode` = `5` | `6`) has its own word lists, schedule, saved game and statistics; settings are shared. The 5-letter mode keeps the storage keys from before modes (`gameState`, `gameStats`); the 6-letter one adds the mode to them (`gameState6`, `gameStats6`). `mode` in localStorage remembers the last mode, and `#5` / `#6` in the URL opens one.
+
+**Key data flow:**
+- `src/constants/wordlist5.ts` — `WORDS_5`, the answer words in the order they are played; `SCHEDULE_5`, the dated eras that say how many of them the daily word cycles through
+- `src/constants/definitions5.ts` — `DEFINITIONS_5`, each answer word mapped to its definition, in the same order as `WORDS_5`
+- `src/constants/validGuesses5.ts` — additional accepted guesses that aren't answers
+- `src/constants/wordlist6.ts` (`WORDS_6`, `SCHEDULE_6`), `definitions6.ts` (`DEFINITIONS_6`) and `validGuesses6.ts` (`VALID_GUESSES_6`) — the same for the 6-letter mode
+- `src/lib/words.ts` — `GAMES[mode]`: each mode's solution, puzzle number and word-list check; `getWordOfDay(mode)` selects today's solution from the mode's word list with `getSchedulePosition`. Puzzle numbers count days from the first era's date: January 1, 2022 for 5 letters (numbered from 0), and launch day, December 12, 2026, for 6 letters (numbered №1)
+- `src/lib/definitions.ts` — definitions are only shown on the result screen, so each mode's file is a separate chunk (`definitions5` / `definitions6`, about 11 KB gzipped each) kept out of `main.js`. `Game` starts loading it once the board is on screen; `useDefinition` shows the definition when it arrives, and nothing if loading fails. Never import `definitions5.ts` or `definitions6.ts` statically from app code: that puts them back into `main.js`
+- `src/lib/statuses.ts` — `getGuessStatuses(guess, solution)` / `getStatuses(guesses, solution)` compute per-character `CharStatus` (`absent` | `present` | `correct`)
+- `src/lib/stats.ts` + `src/lib/localStorage.ts` — persistence of game state and statistics in `localStorage`
+- `src/lib/analytics.ts` — Firebase Analytics wrapper (`log(eventName, params?)`)
+- `src/lib/performance.ts` — real players' load timings for Firebase Performance Monitoring, sent from the live site only; the `app_start` trace's `main_js` attribute says how `main.js` was fetched (`worker`, `cache`, `revalidated`, `network`)
+- `src/constants/settings.ts` — game constants (`MAX_CHALLENGES=6`, timing values); the word length is the mode
+- `src/constants/strings.ts` — all UI strings in Yakut; edit here for any copy changes
+
+**Component structure:**
+- `Grid` → `CompletedRow` / `CurrentRow` / `EmptyRow` → `Cell` — renders the guess board
+- `Keyboard` → `Key` — on-screen keyboard; receives `guesses` to color-code keys
+- `InfoModal`, `StatsModal`, `SettingsModal` → `BaseModal` — modal dialogs via `@headlessui/react`
+- `Alert` — transient flash messages
+
+**Settings persisted to localStorage:**
+- `theme` (`dark` | `light`)
+- `keyboard` — keyboard layout (`default` or alternate)
+- `vibration` — key haptics (`on` | `off`, on by default)
+- `mode` — the last mode played (`5` | `6`)
+
+**Deployment:** The production build is committed to `/docs` and served via GitHub Pages. Run `npm run pack` to rebuild it.
+
+`.github/workflows/live.yml` runs `e2e/live.js` after each Pages deployment and daily: it fetches every file of `docs/` from the live site and fails unless each one is served byte for byte as committed. A deployment once reported success but served some files empty, `index.html` among them, and the site loaded as a blank page; re-running the `pages-build-deployment` workflow publishes the files again. `--wait 15` retries for 15 minutes, since the CDN can serve the previous files for up to 10 minutes after a deployment. In Claude's cloud sessions, run it with `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` so `fetch` goes through the proxy.
+
+## Service worker
+
+`src/service-worker.ts` caches the whole build, so that a return visit loads with no network. CRA builds it with Workbox into `service-worker.js`, for production only. `src/lib/serviceWorker.ts` registers it and decides when a new version takes over: with a reload, only while the board on screen hasn't started today's puzzle (no guess saved for it, no letter typed); otherwise it waits until that is safe, on a later visit or when the app comes back to the foreground. A new version also takes over once the last tab of the old one closes. Schedule eras keep today's word the same across releases, but as a safety net the saved game records its puzzle number (`day`), and `getGame` keeps a started puzzle's word for the rest of that day, in each mode.
+
+- Never rename `service-worker.js`: browsers look for new versions at that address.
+- The precache list is every file of the build, so new chunks (such as the definitions) are cached with no change here.
+- `src/lib/precache.ts` refuses empty files and error statuses while caching, which fails the new version's installation: GitHub Pages once served empty files after a deployment, and a cached empty `index.html` would keep the game blank. The previous version keeps serving, and the browser tries again on a later visit.
+- Switching to an untouched board retries a version held back by a started game in the other mode.
+- `npm start` doesn't register it. To try it, serve `build/` on localhost, for example `python3 -m http.server -d build`, and use Chrome DevTools → Application → Service workers.
+- **To switch it off** after a bad release: delete `src/service-worker.ts`, put the code below in `public/service-worker.js`, then `npm run pack` and push. Each player's browser installs it on their next visit; it deletes the cache, removes itself and reloads the page, which then loads from the network as before.
+
+```js
+self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+      .then(() => self.registration.unregister())
+      .then(() => self.clients.matchAll())
+      .then((clients) => clients.forEach((client) => client.navigate(client.url)))
+  )
+})
+```
+
+## Adding New Words
+
+Add answer words to `WORDS_5` in `src/constants/wordlist5.ts`, and each one's definition to `DEFINITIONS_5` in `definitions5.ts`, in the same order (an empty string shows no definition; a test checks the two lists match). Use `src/constants/validGuesses5.ts` for additional accepted-but-not-answer words. Words must be exactly 5 characters (Yakut alphabet). The 6-letter mode works the same way with `WORDS_6` and `SCHEDULE_6` in `wordlist6.ts`, `DEFINITIONS_6` in `definitions6.ts` and `validGuesses6.ts`, with words of exactly 6 characters.
+
+The daily word comes from `SCHEDULE_5` (or `SCHEDULE_6`), a list of eras `{ from: 'YYYY-MM-DD', words: N }`: from each era's date, the daily word cycles through the first N answers. On an era's first day the cycle carries on from where it had got to, so the rest of the current pass is played, then the new words. Days before an era keep their words. So:
+- **Append new answers at the end, and add one era** with the new total, dated after the release will be on the live site (at least the day after `npm run pack` is merged). Without it, the new words are never played, and a test fails.
+- **Never insert, remove or reorder answers, and never change an era that has begun.** Either changes the words of past days, and of today for players who already started.
+- Unit tests in `src/lib/words.test.ts` check the eras and keep the words of some past days fixed.
+
+Before eras, the daily word was `WORDS_5[day % WORDS_5.length]`, and the 5-letter list had already been played through 6 times, so appending one word changed today's word and every later one.
+
+## Browser support
+
+`browserslist` in `package.json` sets the oldest browsers the production build runs on: Chrome 87, Edge 88, Firefox 78, Safari and iOS 14, Samsung Internet 14 and Opera 73. These all support ES2020, so Babel leaves modern syntax as it is; the earlier `>0.2%` targets reached IE 11 and made `main.js` about 9 KB bigger gzipped. Every browser on an iPhone uses the system's Safari, so on iOS the iOS version is what counts. In Analytics for October 12 – December 11, 2026, 4 of 1,702 active users were below this floor, and 3 of them looked like bots. Check Analytics (Explore → Free form: OS version, Browser, Browser version, Active users) before raising it.
+
+- After changing `browserslist`, delete `node_modules/.cache` before building. CRA's build caches don't notice the change, and would reuse code built for the old targets.
+- `npx update-browserslist-db@latest` refreshes the browser data (`caniuse-lite`). With fixed versions it doesn't change which browsers are supported.
+
+## Agent workflow
+
+Issues and PRs go through these steps. The instructions for each are in `.claude/skills`.
+
+| Step | Started by | Skill |
+|---|---|---|
+| Plan | `plan` label, then `/plan <feedback>` comments on the issue | `plan-issue` |
+| Implement | `implement` label | `implement-issue` |
+| Review | a push to a PR that isn't a draft | `review-pr` |
+| Learn | Mondays at 3 PM in Seattle, or "Run workflow" in the Actions tab | `weekly-lessons` |
+
+### Unattended runs
+
+When nobody is in the conversation to answer (`weekly-lessons` may change `.claude/`, tests, lint rules and this file without an issue):
+- Don't wait for approval. If something essential is unclear, comment on the issue with the question and stop.
+- Run these before opening a PR: `npm run lint`, `CI=true npm test`, `npm run build`, then `npm run e2e -- --project=desktop-chromium`.
+- Never delete or weaken a test to make it pass. If a test is wrong, say why in the PR.
+- Don't change `.github/`, `.claude/`, dependencies, the word lists in `src/constants` or `docs/` unless the issue asks for it. Changing a word list changes the daily word, and `docs/` is the live site.
+- Don't write or reword Yakut text yourself. Ask the owner for the wording.
+- After 3 failed attempts at the same problem, open a draft PR that says what failed, and stop.
+- Never merge a PR or push to `main`.
+
+### Responding to review
+
+- Before changing code, read the PR description, the issue it links to and the latest "Plan vN" comment there. If a review comment conflicts with the plan, say so instead of changing it, unless the owner wrote it.
+- Before pushing a fix, run the checks listed under "Unattended runs" that you're able to run.
+- The repository owner's comments are decisions. If you disagree, say so once and wait for an answer.
+- Cloud sessions post under the owner's account. A comment marked as written by Claude Code isn't the owner's decision.
+- A reviewer agent's comments are suggestions. Check each one first, then fix it or reply with the reason it's wrong.
+- Fix only what the comment asks. Suggest other findings as a new issue.
+- For a bug, add a test that fails without the fix.
+- After 3 rounds of fixes, stop and summarize what is still open.

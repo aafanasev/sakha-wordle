@@ -1,0 +1,72 @@
+name: Bundle size
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'tailwind.config.js'
+      - 'postcss.config.js'
+      - '.env'
+      - '.github/bundle-size.js'
+      - '.github/workflows/bundle-size.yml'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: bundle-size-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  size:
+    name: Compare with base
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # The PR merged into its base branch, and that base (the merge's first
+      # parent): the same pair GitHub would deploy before and after merging.
+      - uses: actions/checkout@v4
+        with:
+          path: pr
+          fetch-depth: 2
+      - run: git -C pr worktree add --detach ../base HEAD^1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            pr/package-lock.json
+            base/package-lock.json
+      - name: Build base
+        working-directory: base
+        run: npm ci && npm run build
+      - name: Build PR
+        working-directory: pr
+        run: npm ci && npm run build
+      # The PR's script measures both builds, so the base needn't have it.
+      - name: Compare
+        run: |
+          node pr/.github/bundle-size.js measure base/build > base.json
+          node pr/.github/bundle-size.js measure pr/build > pr.json
+          node pr/.github/bundle-size.js compare base.json pr.json > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      # A PR from a fork gets a read-only token: its report is in the summary.
+      - name: Comment on the PR
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          id=$(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- bundle-size -->"))) | .id' \
+            | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@report.md > /dev/null
+          else
+            gh api "repos/$REPO/issues/$PR/comments" -F body=@report.md > /dev/null
+          fi

@@ -1,0 +1,82 @@
+name: Weekly lessons
+
+# Looks at the last week's PRs for repeated mistakes, and opens at most one PR that
+# prevents them. The instructions are in .claude/skills/weekly-lessons. The result is in
+# the run's summary, also when there is nothing to change.
+on:
+  schedule:
+    # Mondays at 3:07 PM in Seattle. Runs set for the full hour are often delayed.
+    - cron: '7 15 * * 1'
+      timezone: America/Los_Angeles
+  workflow_dispatch:
+
+concurrency: weekly-lessons
+
+jobs:
+  learn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BRANCH: claude/lessons-${{ github.run_number }}
+      # Claude's commands stop after 2 minutes by default, too soon for a build.
+      BASH_DEFAULT_TIMEOUT_MS: 1200000
+      BASH_MAX_TIMEOUT_MS: 1200000
+      # Subagents start in the background by default, and the action ends the job at Claude's
+      # first result, before they finish. This makes Claude wait for them.
+      CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: 1
+    # For this job's own steps. Claude works with the Claude app's token, because GitHub
+    # doesn't start CI for a PR opened with the job's token.
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - run: git switch -c "$BRANCH"
+
+      # `gh pr view` doesn't show inline comments.
+      - name: Get the recent inline review comments
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo review-comments.json >> .git/info/exclude
+          gh api --method GET --paginate "repos/$GITHUB_REPOSITORY/pulls/comments" \
+            -f since="$(date -u -d '14 days ago' +%Y-%m-%dT%H:%M:%SZ)" \
+            --jq '.[] | {pr: .pull_request_url, author: .user.login, path, line, body, created_at}' \
+            > review-comments.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - id: learn
+        uses: anthropics/claude-code-action@v1
+        timeout-minutes: 45
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Lets Claude read why CI failed.
+          additional_permissions: |
+            actions: read
+          # GitHub runs a schedule as whoever last changed it, which can be Claude.
+          allowed_bots: claude
+          prompt: /weekly-lessons
+          claude_args: >-
+            --max-turns 150
+            --allowedTools "Read,Grep,Glob,Edit,Write,Agent,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git switch:*),Bash(git fetch:*),Bash(git push origin claude/*),Bash(git push -u origin claude/*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh pr create:*),Bash(gh pr edit:*),Bash(gh issue view:*),Bash(gh run list:*),Bash(gh run view:*),Bash(npm run lint),Bash(npm run fix),Bash(npm run build),Bash(npm test:*),Bash(CI=true npm test:*)"
+            --disallowedTools "Bash(gh pr merge:*)"
+            --json-schema '{"type":"object","properties":{"pr_url":{"type":"string"},"summary":{"type":"string"}},"required":["summary"]}'
+
+      - name: Write the summary
+        env:
+          RESULT: ${{ steps.learn.outputs.structured_output }}
+        run: |
+          if [ -z "$RESULT" ]; then
+            echo "::error::Claude gave no result. See the log of the step above."
+            exit 1
+          fi
+          jq -r '(.pr_url // "" | if . == "" then "No PR this week." else "PR: " + . end), "", .summary' <<< "$RESULT" >> "$GITHUB_STEP_SUMMARY"

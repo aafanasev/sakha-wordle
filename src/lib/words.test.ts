@@ -1,5 +1,11 @@
-import { getWordOfDay, resumeStartedPuzzle } from './words'
-import { WORDS_6 } from '../constants/wordlist6'
+import {
+  getSchedulePosition,
+  getWordOfDay,
+  resumeStartedPuzzle,
+  ScheduleEra,
+} from './words'
+import { SCHEDULE_5, WORDS_5 } from '../constants/wordlist5'
+import { SCHEDULE_6, WORDS_6 } from '../constants/wordlist6'
 
 // Run with TZ set to a zone with daylight saving time (such as
 // America/Los_Angeles) to check the change of word in summer.
@@ -17,14 +23,14 @@ test('the word changes at local midnight under daylight saving time', () => {
 })
 
 test('the 6-letter schedule starts at №1 with its first word', () => {
-  const launch = getWordOfDay(6, new Date(2026, 11, 14, 12).valueOf())
+  const launch = getWordOfDay(6, new Date(2026, 11, 12, 12).valueOf())
   expect(launch.solutionIndex).toBe(1)
   expect(launch.solution).toBe(WORDS_6[0].toUpperCase())
 
   const before = getWordOfDay(6, new Date(2026, 11, 1).valueOf())
   expect(before.solutionIndex).toBe(1)
 
-  const next = getWordOfDay(6, new Date(2026, 11, 15, 0, 1).valueOf())
+  const next = getWordOfDay(6, new Date(2026, 11, 13, 0, 1).valueOf())
   expect(next.solutionIndex).toBe(2)
   expect(next.solution).toBe(WORDS_6[1].toUpperCase())
 })
@@ -59,4 +65,97 @@ describe('resumeStartedPuzzle', () => {
     expect(resumeStartedPuzzle('ТӨРҮТ', 1806, stored)).toBe('ТӨРҮТ')
     expect(resumeStartedPuzzle('ТӨРҮТ', 1806, null)).toBe('ТӨРҮТ')
   })
+})
+
+describe('schedule eras', () => {
+  const positions = (schedule: ScheduleEra[], days: number) =>
+    Array.from({ length: days }, (_, day) => getSchedulePosition(schedule, day))
+
+  test('one era cycles through its words', () => {
+    expect(positions([{ from: '2027-01-01', words: 3 }], 7)).toEqual([
+      0, 1, 2, 0, 1, 2, 0,
+    ])
+  })
+
+  test('a new era keeps earlier days and carries on the cycle', () => {
+    // Day 4 is position 1 of the second pass; the new era starts there and
+    // plays the rest of the pass, then the two new words.
+    const schedule = [
+      { from: '2027-01-01', words: 3 },
+      { from: '2027-01-05', words: 5 },
+    ]
+    expect(positions(schedule, 12)).toEqual([
+      0, 1, 2, 0, 1, 2, 3, 4, 0, 1, 2, 3,
+    ])
+    expect(positions(schedule, 4)).toEqual(positions([schedule[0]], 4))
+  })
+
+  test('eras carry on across several additions, including a month change', () => {
+    const schedule = [
+      { from: '2027-01-30', words: 2 },
+      { from: '2027-02-01', words: 3 },
+      { from: '2027-02-03', words: 4 },
+    ]
+    expect(positions(schedule, 8)).toEqual([0, 1, 0, 1, 2, 3, 0, 1])
+  })
+})
+
+describe.each([
+  [5, SCHEDULE_5, WORDS_5],
+  [6, SCHEDULE_6, WORDS_6],
+] as const)('the %i-letter schedule', (mode, schedule, words) => {
+  test('has its era dates in order, each once', () => {
+    schedule.forEach(({ from }) => expect(from).toMatch(/^\d{4}-\d{2}-\d{2}$/))
+    const dates = schedule.map(({ from }) => from)
+    expect([...dates].sort()).toEqual(dates)
+    expect(new Set(dates).size).toBe(dates.length)
+  })
+
+  test('grows with each era and plays every answer word', () => {
+    const counts = schedule.map(({ words }) => words)
+    counts
+      .slice(1)
+      .forEach((count, i) => expect(count).toBeGreaterThan(counts[i]))
+    // Words appended to the list need an era in the schedule.
+    expect(counts[counts.length - 1]).toBe(words.length)
+  })
+})
+
+// The words of days already played. A change to the word lists or the
+// schedule must never change these.
+test.each([
+  [5, '2022-01-01', 'төрүт'],
+  [5, '2026-12-20', 'тирии'],
+  [6, '2026-12-12', 'олоҥхо'],
+  [6, '2026-12-20', 'суолта'],
+] as const)('the %i-letter word of %s stays the same', (mode, date, word) => {
+  const [year, month, day] = date.split('-').map(Number)
+  expect(
+    getWordOfDay(mode, new Date(year, month - 1, day, 12).valueOf()).solution
+  ).toBe(word.toUpperCase())
+})
+
+test('appending words to the 5-letter list changes no day before their era', () => {
+  const grown = [
+    ...SCHEDULE_5,
+    { from: '2027-01-10', words: WORDS_5.length + 30 },
+  ]
+  const start = new Date(2022, 0, 1)
+  const daysTo = (date: Date) =>
+    Math.round((date.valueOf() - start.valueOf()) / 86400000)
+  const eraDay = daysTo(new Date(2027, 0, 10))
+  for (let day = 0; day < eraDay; day++) {
+    expect(getSchedulePosition(grown, day)).toBe(
+      getSchedulePosition(SCHEDULE_5, day)
+    )
+  }
+  // From the era on, the rest of the current pass comes first, then the new
+  // words, then the next pass.
+  const before = getSchedulePosition(SCHEDULE_5, eraDay - 1)
+  const rest = WORDS_5.length - 1 - before
+  for (let i = 0; i < rest + 30 + 2; i++) {
+    expect(getSchedulePosition(grown, eraDay + i)).toBe(
+      (before + 1 + i) % (WORDS_5.length + 30)
+    )
+  }
 })

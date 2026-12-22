@@ -1,0 +1,65 @@
+name: Planner
+
+# Plans an issue when it gets the `plan` label, and again when the owner comments
+# `/plan <feedback>`. The instructions are in .claude/skills/plan-issue.
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+
+# New feedback replaces a run in progress. Other events get a group of their own, so
+# they can't cancel it.
+concurrency:
+  group: >-
+    planner-${{ github.event.issue.number }}-${{
+    (github.event.label.name == 'plan' || startsWith(github.event.comment.body, '/plan'))
+    && github.event.sender.login == github.repository_owner && 'plan' || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    if: >-
+      github.event.sender.login == github.repository_owner &&
+      ((github.event_name == 'issues' && github.event.label.name == 'plan') ||
+      (github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
+      startsWith(github.event.comment.body, '/plan')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Subagents start in the background by default, and the action ends the job at Claude's
+      # first result, before they finish. This makes Claude wait for them.
+      CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: 1
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: start
+        run: echo "time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # The job's own token, limited by `permissions` above. The Claude app's token,
+          # which the action uses by default, can also write code.
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: /plan-issue ${{ github.event.issue.number }}
+          claude_args: >-
+            --max-turns 60
+            --allowedTools "Read,Grep,Glob,Agent,Bash(gh issue view:*),Bash(gh issue comment:*)"
+
+      # Claude can finish without an error and still not have posted anything.
+      - name: Check that a plan or questions were posted
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          SINCE: ${{ steps.start.outputs.time }}
+        run: |
+          posted=$(gh api --method GET "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" -f since="$SINCE" \
+            --jq '[.[] | select(.user.login == "github-actions[bot]")] | length')
+          if [ "$posted" -eq 0 ]; then
+            echo "::error::The planner finished without posting to the issue. Comment /plan to try again."
+            exit 1
+          fi
