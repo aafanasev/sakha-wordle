@@ -1,5 +1,5 @@
-// Posts the day's puzzles to the game's Telegram channel, with a link to
-// each mode. Run by .github/workflows/telegram.yml at 08:00 Yakutsk time.
+// Posts the day's date and a link to the game to its Telegram channel. Run
+// by .github/workflows/telegram.yml at 08:00 Yakutsk time.
 //
 //   TELEGRAM_BOT_TOKEN=... TELEGRAM_CHANNEL=@name node scripts/telegram.js
 //   node scripts/telegram.js --dry-run   # prints the post instead
@@ -10,32 +10,17 @@ const host = fs
   .readFileSync(path.resolve(__dirname, '..', 'docs', 'CNAME'), 'utf8')
   .trim()
 
-// Each mode's first day and the number it is shown with, as the first era of
-// SCHEDULE_5 / SCHEDULE_6 and firstNumber in src/lib/words.ts. A first era
-// never changes, so neither do these.
-const MODES = [
-  { mode: 5, from: '2022-01-01', firstNumber: 0, heading: 'Буордулу' },
-  { mode: 6, from: '2026-12-12', firstNumber: 1, heading: 'Буордулу (6)' },
-]
-
-const MS_IN_DAY = 86400000
-
-// Today's date in Yakutsk, where most players are, as a UTC day count.
-const yakutskDay = (now) => {
-  const date = new Intl.DateTimeFormat('en-CA', {
+// Today's date in Yakutsk, where most players are, as DD.MM.YYYY.
+const yakutskDate = (now) =>
+  new Intl.DateTimeFormat('ru-RU', {
     timeZone: 'Asia/Yakutsk',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
   }).format(now)
-  return Date.parse(`${date}T00:00:00Z`) / MS_IN_DAY
-}
 
 const getPost = (now = new Date()) =>
-  MODES.map(({ mode, from, firstNumber, heading }) => {
-    const number =
-      yakutskDay(now) -
-      Date.parse(`${from}T00:00:00Z`) / MS_IN_DAY +
-      firstNumber
-    return `${heading} №${number}\nhttps://${host}/?utm_source=telegram#${mode}`
-  }).join('\n\n')
+  `Буордулу ${yakutskDate(now)}\nhttps://${host}/?utm_source=telegram`
 
 const main = async () => {
   const text = getPost()
