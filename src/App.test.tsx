@@ -15,6 +15,7 @@ import { VALID_GUESSES_6 } from './constants/validGuesses6'
 import { DEFINITIONS_6 } from './constants/definitions6'
 import { getGame, getWordOfDay, Mode } from './lib/words'
 import { log } from './lib/analytics'
+import { version } from '../package.json'
 
 jest.mock('./lib/analytics', () => ({ log: jest.fn() }))
 
@@ -317,6 +318,14 @@ test('vibration is on by default and can be turned off', () => {
 
   localStorage.removeItem('vibration')
   Reflect.deleteProperty(navigator, 'vibrate')
+})
+
+test('settings show the app version', () => {
+  const { container } = render(<App />)
+  fireEvent.click(container.querySelectorAll('svg')[2])
+  expect(
+    screen.getByText((_, element) => element?.textContent === `v${version}`)
+  ).toBeInTheDocument()
 })
 
 describe('analytics events of a finished game', () => {

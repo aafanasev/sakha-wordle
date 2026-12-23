@@ -16,7 +16,7 @@ npm test           # Run tests (watch mode by default)
 npm run lint       # Check formatting with Prettier
 npm run fix        # Auto-fix formatting with Prettier
 npm run build      # Production build
-npm run pack       # Full release: fix + test + build → output to /docs
+npm run pack       # Full release: fix + test + bump version + build → output to /docs
 npm run e2e        # Browser tests (Playwright) against build/: run `npm run build` first
 ```
 
@@ -79,6 +79,8 @@ For pull requests that change the build, `.github/workflows/bundle-size.yml` bui
 - `mode` — the last mode played (`5` | `6`)
 
 **Deployment:** The production build is committed to `/docs` and served via GitHub Pages. Run `npm run pack` to rebuild it.
+
+**Version:** `version` in `package.json`, shown at the bottom of the Settings popup (`.env` passes it to the build as `REACT_APP_VERSION`). `npm run pack` raises the minor number, so every release has its own: commit `package.json` and `package-lock.json` together with `docs/`. When a change to `docs/` reaches `main`, `.github/workflows/release.yml` tags the commit `v<version>` and publishes a GitHub release listing the PRs merged since the last one. It fails if that version already has a release.
 
 `.github/workflows/live.yml` runs `scripts/live.js` after each Pages deployment and daily: it fetches every file of `docs/` from the live site and fails unless each one is served byte for byte as committed. A deployment once reported success but served some files empty, `index.html` among them, and the site loaded as a blank page; re-running the `pages-build-deployment` workflow publishes the files again. `--wait 15` retries for 15 minutes, since the CDN can serve the previous files for up to 10 minutes after a deployment. In Claude's cloud sessions, run it with `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` so `fetch` goes through the proxy.
 
