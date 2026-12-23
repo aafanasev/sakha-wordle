@@ -97,7 +97,7 @@ Before eras, the daily word was `WORDS_5[day % WORDS_5.length]`, and the 5-lette
 
 ## Telegram channel
 
-`.github/workflows/telegram.yml` runs `scripts/telegram.js` daily at 23:00 UTC (08:00 in Yakutsk, the busiest hour) and posts the date in Yakutsk and a link to the game to its Telegram channel through a bot. The link has no `#5` / `#6`, so it opens the player's last mode, and carries `?utm_source=telegram`. It needs the repository secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHANNEL` (the channel's `@name`, kept out of the code). On pull requests, and from "Run workflow" by default, it only prints the post (`node scripts/telegram.js --dry-run`).
+`.github/workflows/telegram.yml` runs `scripts/telegram.js` daily at 23:00 UTC (08:00 in Yakutsk, the busiest hour) and posts the date in Yakutsk and a link to the game to its Telegram channel, [@buordulu](https://t.me/buordulu), through a bot. The link has no `#5` / `#6`, so it opens the player's last mode, and carries `?utm_source=telegram`. It needs the bot's token in the repository secret `TELEGRAM_BOT_TOKEN`. On pull requests, and from "Run workflow" by default, it only prints the post (`node scripts/telegram.js --dry-run`).
 
 ## Browser support
 
