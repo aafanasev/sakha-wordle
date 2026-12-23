@@ -24,10 +24,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - if: github.event_name == 'schedule' || inputs.dry_run == false
+      # Sends only on the schedule, or from "Run workflow" with "dry run" unticked.
+      - if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run == 'false')
         run: node scripts/telegram.js
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHANNEL: ${{ secrets.TELEGRAM_CHANNEL }}
-      - if: github.event_name == 'pull_request' || inputs.dry_run == true
+      - if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run != 'false')
         run: node scripts/telegram.js --dry-run
