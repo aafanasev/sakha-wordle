@@ -95,6 +95,10 @@ The daily word comes from `SCHEDULE_5` (or `SCHEDULE_6`), a list of eras `{ from
 
 Before eras, the daily word was `WORDS_5[day % WORDS_5.length]`, and the 5-letter list had already been played through 6 times, so appending one word changed today's word and every later one.
 
+## Telegram channel
+
+`.github/workflows/telegram.yml` runs `scripts/telegram.js` daily at 23:00 UTC (08:00 in Yakutsk, the busiest hour) and posts both modes' puzzle numbers and links to the game's Telegram channel through a bot. The links carry `?utm_source=telegram`. It needs the repository secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHANNEL` (the channel's `@name`, kept out of the code). On pull requests, and from "Run workflow" by default, it only prints the post (`node scripts/telegram.js --dry-run`). The script repeats each mode's first day and first number from `SCHEDULE_5` / `SCHEDULE_6` and `words.ts`, which never change.
+
 ## Browser support
 
 `browserslist` in `package.json` sets the oldest browsers the production build runs on: Chrome 87, Edge 88, Firefox 78, Safari and iOS 14, Samsung Internet 14 and Opera 73. These all support ES2020, so Babel leaves modern syntax as it is; the earlier `>0.2%` targets reached IE 11 and made `main.js` about 9 KB bigger gzipped. Every browser on an iPhone uses the system's Safari, so on iOS the iOS version is what counts. In Analytics for October 12 – December 11, 2026, 4 of 1,702 active users were below this floor, and 3 of them looked like bots. Check Analytics (Explore → Free form: OS version, Browser, Browser version, Active users) before raising it.

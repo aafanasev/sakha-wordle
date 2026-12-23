@@ -1,0 +1,33 @@
+name: Telegram
+on:
+  # 23:00 UTC is 08:00 in Yakutsk, the game's busiest hour.
+  schedule:
+    - cron: '0 23 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print the post instead of sending it
+        type: boolean
+        default: true
+  pull_request:
+    paths:
+      - scripts/telegram.js
+      - .github/workflows/telegram.yml
+
+jobs:
+  post:
+    name: Daily post
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: github.event_name == 'schedule' || inputs.dry_run == false
+        run: node scripts/telegram.js
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL: ${{ secrets.TELEGRAM_CHANNEL }}
+      - if: github.event_name == 'pull_request' || inputs.dry_run == true
+        run: node scripts/telegram.js --dry-run
