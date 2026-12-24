@@ -1,0 +1,16 @@
+services:
+  buordulu-telegram:
+    image: ghcr.io/aafanasev/buordulu-telegram:deployed
+    pull_policy: never
+    init: true
+    restart: unless-stopped
+    environment:
+      TELEGRAM_CHANNEL: '@buordulu'
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?}
+    ports:
+      - '127.0.0.1:8085:8080'
+    volumes:
+      - data:/data
+
+volumes:
+  data:

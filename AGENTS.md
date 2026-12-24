@@ -99,7 +99,11 @@ Before eras, the daily word was `WORDS_5[day % WORDS_5.length]`, and the 5-lette
 
 `.github/workflows/telegram.yml` runs `scripts/telegram.js` daily at 23:00 UTC (08:00 in Yakutsk, the busiest hour) and posts the date in Yakutsk and a link to the game to its Telegram channel, [@buordulu](https://t.me/buordulu), through a bot. The link has no `#5` / `#6`, so it opens the player's last mode, and carries `?utm_source=telegram`. It needs the bot's token in the repository secret `TELEGRAM_BOT_TOKEN`. On pull requests, and from "Run workflow" by default, it only prints the post (`node scripts/telegram.js --dry-run`).
 
-The owner's server is taking this over with cron, because GitHub can start scheduled jobs hours late. There, `TELEGRAM_PAGE` names an `index.html` that the script rewrites after each post, served at `https://do.afanasev.net/buordulu/`. That page sends players to the day's post, or to the channel if today's isn't out yet, and it stops the script from posting twice on one day. The GitHub schedule doesn't know about the server's posts, so only one of the two may be on.
+`telegram/` is the replacement, because GitHub can start scheduled jobs hours late: a small Rust service for the owner's server. It posts the same text at 08:00 in Yakutsk and redirects every request to the day's post, or to the channel if today's isn't out yet. The redirect is what the game's Telegram button should open.
+- It keeps the latest post's date and number in the file `STATE_FILE`, on a Docker volume. After a restart it catches up on a missed post; with no saved post it waits for the next 08:00.
+- The bot's token is masked in debug output by [kistelen](https://crates.io/crates/kistelen), and `Telegram::send` removes it from errors, which can quote the request's address.
+- `.github/workflows/telegram-service.yml` checks it (`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, run in `telegram/`) and builds the image. After a merge to `main` that changes it, or from "Run workflow" with a commit to go back to, it deploys the image to the droplet. The deploy key can only run `telegram/buordulu-telegram-ci-deploy`, which is copied to the droplet by hand, as is `compose.yaml`: after changing either, copy it again. The bot's token is only in `/opt/buordulu-telegram/.env` there.
+- The service and the GitHub schedule don't know about each other's posts, so only one may be on. When the service has posted, delete `scripts/telegram.js` and `telegram.yml`.
 
 ## Browser support
 
