@@ -1,0 +1,41 @@
+/// <reference lib="webworker" />
+/* eslint-disable no-restricted-globals */
+
+// The service worker: serves the app from its own cache, so that a return visit
+// needs no network. CRA builds it with Workbox, for production only, and fills
+// self.__WB_MANIFEST with every file of the build and its revision.
+//
+// A new version takes over when the page asks for it (see lib/serviceWorker.ts),
+// which decides whether a reload is safe, or once the last tab of the old
+// version closes; lib/words.ts then keeps a started puzzle's word.
+
+import {
+  addPlugins,
+  createHandlerBoundToURL,
+  precacheAndRoute,
+} from 'workbox-precaching'
+import { NavigationRoute, registerRoute } from 'workbox-routing'
+import { rejectEmptyResponses } from './lib/precache'
+
+declare const self: ServiceWorkerGlobalScope
+
+// An empty file fails the installation instead of being cached.
+addPlugins([rejectEmptyResponses])
+precacheAndRoute(self.__WB_MANIFEST)
+
+// Opening the site gets the cached page. Addresses of files, such as the Yandex
+// verification page, go to the network.
+registerRoute(
+  new NavigationRoute(
+    createHandlerBoundToURL(process.env.PUBLIC_URL + '/index.html'),
+    { denylist: [/\/[^/?]+\.[^/]+$/] }
+  )
+)
+
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SKIP_WAITING') {
+    self.skipWaiting()
+  }
+})
+
+export {}

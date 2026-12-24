@@ -63,6 +63,7 @@ For pull requests that change the build, `.github/workflows/bundle-size.yml` bui
 - `src/lib/statuses.ts` — `getGuessStatuses(guess, solution)` / `getStatuses(guesses, solution)` compute per-character `CharStatus` (`absent` | `present` | `correct`)
 - `src/lib/stats.ts` + `src/lib/localStorage.ts` — persistence of game state and statistics in `localStorage`
 - `src/lib/analytics.ts` — Firebase Analytics wrapper (`log(eventName, params?)`)
+- `src/lib/performance.ts` — real players' load timings for Firebase Performance Monitoring, sent from the live site only; the `app_start` trace's `main_js` attribute says how `main.js` was fetched (`worker`, `cache`, `revalidated`, `network`)
 - `src/constants/settings.ts` — game constants (`MAX_CHALLENGES=6`, timing values); the word length is the mode
 - `src/constants/strings.ts` — all UI strings in Yakut; edit here for any copy changes
 
@@ -83,6 +84,31 @@ For pull requests that change the build, `.github/workflows/bundle-size.yml` bui
 **Version:** `version` in `package.json`, shown at the bottom of the Settings popup (`.env` passes it to the build as `REACT_APP_VERSION`). `npm run pack` raises the minor number, so every release has its own: commit `package.json` and `package-lock.json` together with `docs/`. When a change to `docs/` reaches `main`, `.github/workflows/release.yml` tags the commit `v<version>` and publishes a GitHub release listing the PRs merged since the last one. It fails if that version already has a release.
 
 `.github/workflows/live.yml` runs `scripts/live.js` after each Pages deployment and daily: it fetches every file of `docs/` from the live site and fails unless each one is served byte for byte as committed. A deployment once reported success but served some files empty, `index.html` among them, and the site loaded as a blank page; re-running the `pages-build-deployment` workflow publishes the files again. `--wait 15` retries for 15 minutes, since the CDN can serve the previous files for up to 10 minutes after a deployment. In Claude's cloud sessions, run it with `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` so `fetch` goes through the proxy.
+
+## Service worker
+
+`src/service-worker.ts` caches the whole build, so that a return visit loads with no network. CRA builds it with Workbox into `service-worker.js`, for production only. `src/lib/serviceWorker.ts` registers it and decides when a new version takes over: with a reload, only while the board on screen hasn't started today's puzzle (no guess saved for it, no letter typed); otherwise it waits until that is safe, on a later visit or when the app comes back to the foreground. A new version also takes over once the last tab of the old one closes. Schedule eras keep today's word the same across releases, but as a safety net the saved game records its puzzle number (`day`), and `getGame` keeps a started puzzle's word for the rest of that day, in each mode.
+
+- Never rename `service-worker.js`: browsers look for new versions at that address.
+- The precache list is every file of the build, so new chunks (such as the definitions) are cached with no change here.
+- `src/lib/precache.ts` refuses empty files and error statuses while caching, which fails the new version's installation: GitHub Pages once served empty files after a deployment, and a cached empty `index.html` would keep the game blank. The previous version keeps serving, and the browser tries again on a later visit.
+- Switching to an untouched board retries a version held back by a started game in the other mode.
+- `npm start` doesn't register it. To try it, serve `build/` on localhost, for example `python3 -m http.server -d build`, and use Chrome DevTools → Application → Service workers.
+- **To switch it off** after a bad release: delete `src/service-worker.ts`, put the code below in `public/service-worker.js`, then `npm run pack` and push. Each player's browser installs it on their next visit; it deletes the cache, removes itself and reloads the page, which then loads from the network as before.
+
+```js
+self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+      .then(() => self.registration.unregister())
+      .then(() => self.clients.matchAll())
+      .then((clients) => clients.forEach((client) => client.navigate(client.url)))
+  )
+})
+```
 
 ## Adding New Words
 

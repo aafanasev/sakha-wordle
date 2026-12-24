@@ -13,7 +13,14 @@ const pageLoaded = new Promise<void>((resolve) => {
 })
 
 const sendEvent = pageLoaded
-  .then(() => Promise.all([import('firebase/analytics'), import('./firebase')]))
+  .then(() => {
+    // Opened offline from the service worker's cache, Firebase can't start,
+    // and its own requests fail with uncaught errors: skip it for this visit.
+    if (!navigator.onLine) {
+      throw new Error('offline')
+    }
+    return Promise.all([import('firebase/analytics'), import('./firebase')])
+  })
   .then(([{ getAnalytics, isSupported, logEvent }, { firebaseApp }]) =>
     isSupported().then((yes) => {
       if (!yes) {
