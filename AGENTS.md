@@ -99,6 +99,8 @@ Before eras, the daily word was `WORDS_5[day % WORDS_5.length]`, and the 5-lette
 
 `.github/workflows/telegram.yml` runs `scripts/telegram.js` daily at 23:00 UTC (08:00 in Yakutsk, the busiest hour) and posts the date in Yakutsk and a link to the game to its Telegram channel, [@buordulu](https://t.me/buordulu), through a bot. The link has no `#5` / `#6`, so it opens the player's last mode, and carries `?utm_source=telegram`. It needs the bot's token in the repository secret `TELEGRAM_BOT_TOKEN`. On pull requests, and from "Run workflow" by default, it only prints the post (`node scripts/telegram.js --dry-run`).
 
+The owner's server is taking this over with cron, because GitHub can start scheduled jobs hours late. There, `TELEGRAM_PAGE` names an `index.html` that the script rewrites after each post, served at `https://do.afanasev.net/buordulu/`. That page sends players to the day's post, or to the channel if today's isn't out yet, and it stops the script from posting twice on one day. The GitHub schedule doesn't know about the server's posts, so only one of the two may be on.
+
 ## Browser support
 
 `browserslist` in `package.json` sets the oldest browsers the production build runs on: Chrome 87, Edge 88, Firefox 78, Safari and iOS 14, Samsung Internet 14 and Opera 73. These all support ES2020, so Babel leaves modern syntax as it is; the earlier `>0.2%` targets reached IE 11 and made `main.js` about 9 KB bigger gzipped. Every browser on an iPhone uses the system's Safari, so on iOS the iOS version is what counts. In Analytics for October 12 – December 11, 2026, 4 of 1,702 active users were below this floor, and 3 of them looked like bots. Check Analytics (Explore → Free form: OS version, Browser, Browser version, Active users) before raising it.
