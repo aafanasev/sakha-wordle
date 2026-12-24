@@ -1,0 +1,25 @@
+#!/bin/sh
+# Lives on the droplet in /usr/local/bin, as the forced command of the deploy
+# key: deploys the image of the commit it is given, and can do nothing else.
+# The registry token comes on stdin.
+set -eu
+
+sha=${SSH_ORIGINAL_COMMAND:-}
+case $sha in
+  *[!0-9a-f]*) sha= ;;
+esac
+if [ ${#sha} -ne 40 ]; then
+  echo 'Expected a full commit sha' >&2
+  exit 1
+fi
+
+cd /opt/buordulu-telegram
+DOCKER_CONFIG=$(mktemp -d)
+export DOCKER_CONFIG
+trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+docker login ghcr.io -u aafanasev --password-stdin
+
+image=ghcr.io/aafanasev/buordulu-telegram
+docker pull --quiet "$image:$sha"
+docker tag "$image:$sha" "$image:deployed"
+docker compose up -d --wait
