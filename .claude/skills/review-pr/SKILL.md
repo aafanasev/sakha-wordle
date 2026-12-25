@@ -40,12 +40,16 @@ the new changes or serious ones missed before.
 
 ## Result
 
-You can't run the tests yourself. Before you post the summary, run `gh pr checks $ARGUMENTS`
-once and say which checks passed, failed or were still running. Don't wait for them, and
-leave out `claude-review`, which is this review. Go by this, not by what the description says passed.
+You can't run the tests yourself. Before you write the summary, run `gh pr checks $ARGUMENTS`
+once and say in it which checks passed, failed or were still running. Don't wait for them,
+and leave out `claude-review`, which is this review. Go by this, not by what the
+description says passed.
 
-Post each finding as an inline comment on its line. Then post one summary comment with
-`gh pr comment`: the result, what is still open, and what you couldn't check.
+Post each finding as an inline comment on its line. Don't post any other comment: give the
+result, what is still open and what you couldn't check in `summary`, and the number of
+inline comments you posted in `findings`. The workflow posts `summary` on the PR only when
+the review fails or you posted a finding. Otherwise it goes to the run's summary, so the PR
+gets no comment.
 
 - **fail** if there is a bug, a broken rule or an unmet requirement.
-- **pass** otherwise. Smaller suggestions don't fail a PR.
+- **pass** otherwise. Smaller suggestions don't fail a PR, but they are findings.
