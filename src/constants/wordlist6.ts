@@ -257,10 +257,14 @@ export const WORDS_6 = [
   'кытыан',
   'сылбах',
   'бөтүүк',
+  'тэллэй',
+  'куйаар',
+  'мичээр',
 ]
 
 // The schedule of the six-letter words, as SCHEDULE_5 in wordlist5.ts. The first
 // era's date is launch day, №1.
 export const SCHEDULE_6: { from: string; words: number }[] = [
   { from: '2026-12-12', words: 250 },
+  { from: '2027-02-01', words: 253 },
 ]
