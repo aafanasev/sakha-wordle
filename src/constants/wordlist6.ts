@@ -257,11 +257,8 @@ export const WORDS_6 = [
   'кытыан',
   'сылбах',
   'бөтүүк',
-  'бүргэс',
-  'сэҥийэ',
   'тэллэй',
   'куйаар',
-  'куоҕас',
   'мичээр',
 ]
 
@@ -269,5 +266,5 @@ export const WORDS_6 = [
 // era's date is launch day, №1.
 export const SCHEDULE_6: { from: string; words: number }[] = [
   { from: '2026-12-12', words: 250 },
-  { from: '2027-02-01', words: 256 },
+  { from: '2027-02-01', words: 253 },
 ]
