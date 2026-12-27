@@ -5,6 +5,7 @@ import { Countdown } from '../stats/Countdown'
 import { GameStats } from '../../lib/localStorage'
 import {
   postStatusToX,
+  shareToTelegram,
   shareStatus,
   copyStatus,
   canShareNatively,
@@ -13,6 +14,7 @@ import { Game } from '../../lib/words'
 import { useDefinition } from '../../lib/definitions'
 import { BaseModal } from './BaseModal'
 import { XIcon } from '../icons/XIcon'
+import { TelegramIcon } from '../icons/TelegramIcon'
 import { ShareIcon } from '@heroicons/react/outline'
 import { CommunityLinks } from '../links/CommunityLinks'
 import {
@@ -22,6 +24,7 @@ import {
   NEW_WORD_TEXT,
   ANSWER_TEXT,
   X_TEXT,
+  TELEGRAM_TEXT,
   SHARE_TEXT,
 } from '../../constants/strings'
 
@@ -157,6 +160,18 @@ export const StatsModal = ({
           }}
         >
           <XIcon className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label={TELEGRAM_TEXT}
+          title={TELEGRAM_TEXT}
+          className="w-12 rounded-md shadow-sm inline-flex items-center justify-center text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 bg-sky-600 hover:bg-sky-700 focus-visible:ring-sky-500"
+          onClick={() => {
+            shareToTelegram(game, guesses, isGameLost)
+            handleCopy()
+          }}
+        >
+          <TelegramIcon className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
 
