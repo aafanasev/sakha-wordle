@@ -285,6 +285,45 @@ describe('the win message', () => {
   })
 })
 
+describe('How to play on the first visit', () => {
+  const isHelpShown = () => screen.queryByText('Хайдах оонньоонор') !== null
+
+  beforeEach(() => {
+    localStorage.clear()
+    window.history.replaceState(null, '', '/')
+  })
+
+  afterEach(() => {
+    localStorage.clear()
+    window.history.replaceState(null, '', '/')
+  })
+
+  test('opens for a new player, and not on the next visit', () => {
+    const { unmount } = render(<App />)
+    expect(isHelpShown()).toBe(true)
+
+    unmount()
+    render(<App />)
+    expect(isHelpShown()).toBe(false)
+  })
+
+  test('does not open again on a switch of mode', () => {
+    render(<App />)
+    fireEvent.click(screen.getByTitle(MODE_OPTION_TEXT(6)))
+    expect(isHelpShown()).toBe(false)
+  })
+
+  test.each([
+    ['gameState', '/#6'],
+    ['gameState6', '/'],
+  ])('stays closed for a player with a saved %s', (key, url) => {
+    localStorage.setItem(key, JSON.stringify({ guesses: [], solution: '' }))
+    window.history.replaceState(null, '', url)
+    render(<App />)
+    expect(isHelpShown()).toBe(false)
+  })
+})
+
 test('vibration is on by default and can be turned off', () => {
   localStorage.removeItem('vibration')
   const vibrate = jest.fn()

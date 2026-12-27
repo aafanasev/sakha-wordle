@@ -51,9 +51,14 @@ export const wrongGuesses = (mode: Mode, count: number) => {
   return Array.from({ length: count }, (_, i) => candidates[i * step])
 }
 
-// Opens the game on the fixed day with nothing saved, analytics blocked, and
-// fails the test on any uncaught error in the page.
-export const test = base.extend<{ pageErrors: Error[] }>({
+// Opens the game on the fixed day, analytics blocked, and fails the test on any
+// uncaught error in the page. The player has opened the game on an earlier day,
+// so How to play stays closed, unless the test sets `isFirstVisit`.
+export const test = base.extend<{
+  isFirstVisit: boolean
+  pageErrors: Error[]
+}>({
+  isFirstVisit: [false, { option: true }],
   pageErrors: [
     async ({ page }, use) => {
       const errors: Error[] = []
@@ -63,12 +68,20 @@ export const test = base.extend<{ pageErrors: Error[] }>({
     },
     { auto: true },
   ],
-  page: async ({ page }, use) => {
+  page: async ({ page, isFirstVisit }, use) => {
     await page.route(
       (url) => url.hostname !== 'localhost',
       (route) => route.abort()
     )
     await page.clock.setFixedTime(NOW)
+    if (!isFirstVisit) {
+      await page.addInitScript(() => {
+        if (!localStorage.getItem('gameState')) {
+          const state = { guesses: [], solution: '' }
+          localStorage.setItem('gameState', JSON.stringify(state))
+        }
+      })
+    }
     await use(page)
   },
 })
@@ -138,6 +151,11 @@ export const guess = async (page: Page, mode: Mode, word: string) => {
   await tapEnter(page)
   await expectRow(page, index, word, solutionOf(mode))
 }
+
+export const helpDialog = (page: Page) =>
+  page.getByRole('dialog').filter({
+    has: page.getByRole('heading', { name: 'Хайдах оонньоонор' }),
+  })
 
 export const statsDialog = (page: Page, mode: Mode) =>
   page.getByRole('dialog').filter({

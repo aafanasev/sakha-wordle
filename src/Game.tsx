@@ -30,6 +30,7 @@ import { getGame, Mode } from './lib/words'
 import { loadDefinitions } from './lib/definitions'
 import { addStatsForCompletedGame, loadStats } from './lib/stats'
 import {
+  hasSavedGame,
   loadGameStateFromLocalStorage,
   saveGameStateToLocalStorage,
 } from './lib/localStorage'
@@ -74,7 +75,8 @@ export const Game = ({
 
   const [currentGuess, setCurrentGuess] = useState('')
   const [isGameWon, setIsGameWon] = useState(wasWonOnOpen)
-  const [isInfoModalOpen, setIsInfoModalOpen] = useState(false)
+  // How to play opens by itself on a player's first visit.
+  const [isInfoModalOpen, setIsInfoModalOpen] = useState(() => !hasSavedGame())
   const [isNotEnoughLetters, setIsNotEnoughLetters] = useState(false)
   const [isStatsModalOpen, setIsStatsModalOpen] = useState(
     wasWonOnOpen || wasLostOnOpen

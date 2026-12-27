@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { CommunityLinks } from '../links/CommunityLinks'
 import { Cell } from '../grid/Cell'
 import { BaseModal } from './BaseModal'
@@ -8,13 +9,20 @@ type Props = {
 }
 
 export const InfoModal = ({ isOpen, handleClose }: Props) => {
+  const rulesRef = useRef<HTMLParagraphElement>(null)
+
   return (
     <BaseModal
       title="Хайдах оонньоонор"
       isOpen={isOpen}
       handleClose={handleClose}
+      initialFocus={rulesRef}
     >
-      <p className="text-sm text-gray-500 dark:text-gray-300">
+      <p
+        ref={rulesRef}
+        tabIndex={-1}
+        className="text-sm text-gray-500 outline-none dark:text-gray-300"
+      >
         Таайыллыбыт тылы 6-та холонон көрөн таайын. Хас холонон көрүү кэннэ,
         буукуба өҥө уларыйыа төһө чугаскытын көрдөрөөрү.
       </p>

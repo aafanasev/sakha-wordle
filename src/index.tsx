@@ -3,14 +3,11 @@ import ReactDOM from 'react-dom'
 import './index.css'
 import App from './App'
 import reportWebVitals from './reportWebVitals'
-import { loadGameStateFromLocalStorage } from './lib/localStorage'
+import { hasSavedGame } from './lib/localStorage'
 import { reportLoadTimings } from './lib/performance'
-import { MODES } from './lib/words'
 
 // Read before the first render, which saves the game state.
-const returning = MODES.some(
-  (mode) => loadGameStateFromLocalStorage(mode) !== null
-)
+const returning = hasSavedGame()
 
 ReactDOM.render(
   <React.StrictMode>
