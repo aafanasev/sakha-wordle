@@ -1,4 +1,4 @@
-import { log } from './analytics'
+import { getDisplayMode, log } from './analytics'
 
 // The daily reminder: a push notification that a Firebase campaign sends to
 // every player who turned it on in Settings, and src/service-worker.ts shows.
@@ -10,9 +10,6 @@ const storageKey = 'reminders'
 const isIos = () =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
-
-const isOnHomeScreen = () =>
-  window.matchMedia('(display-mode: standalone)').matches
 
 export type ReminderSupport =
   | 'available'
@@ -28,7 +25,9 @@ export const getReminderSupport = (): ReminderSupport => {
   ) {
     return Notification.permission === 'denied' ? 'blocked' : 'available'
   }
-  return isIos() && !isOnHomeScreen() ? 'needs_home_screen' : 'unsupported'
+  return isIos() && getDisplayMode() !== 'standalone'
+    ? 'needs_home_screen'
+    : 'unsupported'
 }
 
 export const areRemindersOn = () =>
