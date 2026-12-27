@@ -12,6 +12,14 @@ const pageLoaded = new Promise<void>((resolve) => {
   }
 })
 
+// How the game was opened: from an icon on the Home Screen (standalone) or in a
+// browser tab. iOS has navigator.standalone; other browsers match the media query.
+const getDisplayMode = () =>
+  (navigator as { standalone?: boolean }).standalone ||
+  window.matchMedia('(display-mode: standalone)').matches
+    ? 'standalone'
+    : 'browser'
+
 const sendEvent = pageLoaded
   .then(() => {
     // Opened offline from the service worker's cache, Firebase can't start,
@@ -21,12 +29,15 @@ const sendEvent = pageLoaded
     }
     return Promise.all([import('firebase/analytics'), import('./firebase')])
   })
-  .then(([{ getAnalytics, isSupported, logEvent }, { firebaseApp }]) =>
+  .then(([{ initializeAnalytics, isSupported, logEvent }, { firebaseApp }]) =>
     isSupported().then((yes) => {
       if (!yes) {
         return null
       }
-      const analytics = getAnalytics(firebaseApp)
+      // Set in the config, so that the first page_view has it too.
+      const analytics = initializeAnalytics(firebaseApp, {
+        config: { user_properties: { display_mode: getDisplayMode() } },
+      })
       return (eventName: string, eventParams?: EventParams) =>
         logEvent(analytics, eventName, eventParams)
     })
