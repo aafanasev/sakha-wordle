@@ -38,4 +38,36 @@ self.addEventListener('message', (event) => {
   }
 })
 
+// The daily reminder (see lib/reminders.ts). A new one replaces one that was
+// never opened. Always shown, even over an open game: Safari takes the
+// permission away from a site that receives pushes without showing them.
+self.addEventListener('push', (event) => {
+  const { title, body } = event.data?.json().notification ?? {}
+  if (title) {
+    event.waitUntil(
+      self.registration.showNotification(title, {
+        body,
+        icon: `${process.env.PUBLIC_URL}/logo192.png`,
+        tag: 'reminder',
+      })
+    )
+  }
+})
+
+// Loads the page afresh, as a game left open since yesterday still shows
+// yesterday's puzzle. Analytics reads the source of the visit from the address.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const url = `${process.env.PUBLIC_URL}/?utm_source=reminder&utm_medium=push`
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: 'window' })
+      .then(([client]) =>
+        client
+          ? client.focus().then(() => client.navigate(url))
+          : self.clients.openWindow(url)
+      )
+  )
+})
+
 export {}
