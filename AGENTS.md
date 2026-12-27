@@ -93,6 +93,9 @@ For pull requests that change the build, `.github/workflows/bundle-size.yml` bui
 - The precache list is every file of the build, so new chunks (such as the definitions) are cached with no change here.
 - `src/lib/precache.ts` refuses empty files and error statuses while caching, which fails the new version's installation: GitHub Pages once served empty files after a deployment, and a cached empty `index.html` would keep the game blank. The previous version keeps serving, and the browser tries again on a later visit.
 - Switching to an untouched board retries a version held back by a started game in the other mode.
+- Every address on the site without a file extension gets the cached game, so a new page needs an address ending in a file name (such as `help.html`), or an entry in the `NavigationRoute` denylist.
+- If a release crashes the game before `serviceWorker.ts` runs, nothing asks the fixed version to take over, so it waits until every tab of the game closes, which on a Home Screen app can take days. Use the switch-off below for a release like that.
+- A player still on an old version shows it in Settings; the `main_js` attribute in Firebase Performance shows how many loads came from the worker.
 - `npm start` doesn't register it. To try it, serve `build/` on localhost, for example `python3 -m http.server -d build`, and use Chrome DevTools → Application → Service workers.
 - **To switch it off** after a bad release: delete `src/service-worker.ts`, put the code below in `public/service-worker.js`, then `npm run pack` and push. Each player's browser installs it on their next visit; it deletes the cache, removes itself and reloads the page, which then loads from the network as before.
 
