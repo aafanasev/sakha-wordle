@@ -4,6 +4,7 @@ import {
   expect,
   guess,
   lostAlert,
+  modeRadio,
   MAX_CHALLENGES,
   MODES,
   openGame,
@@ -37,6 +38,26 @@ const expectFinishedBoard = async (
   if (guesses.length < MAX_CHALLENGES) {
     await expect(cells(rows(page).nth(guesses.length)).first()).toHaveText('')
   }
+}
+
+// Counts the fades that start in popups, from the page load on.
+const countPopupFades = async (page: Page) => {
+  await page.addInitScript(() => {
+    const counter = window as unknown as { popupFades: number }
+    counter.popupFades = 0
+    document.addEventListener('transitionrun', (event) => {
+      if (
+        event.propertyName === 'opacity' &&
+        (event.target as Element).closest('[role="dialog"]')
+      ) {
+        counter.popupFades++
+      }
+    })
+  })
+  return () =>
+    page.evaluate(
+      () => (window as unknown as { popupFades: number }).popupFades
+    )
 }
 
 for (const mode of MODES) {
@@ -82,6 +103,27 @@ for (const mode of MODES) {
       ).toBeVisible()
       await expectFinishedBoard(page, mode, guesses)
       await expectNoWinMessage(page, mode)
+    })
+
+    test('fades in the popup of a won game', async ({ page }) => {
+      const popupFades = await countPopupFades(page)
+      await seedGame(page, mode, [solutionOf(mode)])
+      await openGame(page, mode)
+      // The backdrop and the popup itself.
+      await expect.poll(popupFades).toBe(2)
+      await expect(statsDialog(page, mode)).toBeVisible()
+    })
+
+    test('fades in the popup when switching to a won game', async ({
+      page,
+    }) => {
+      const popupFades = await countPopupFades(page)
+      await seedGame(page, mode, [solutionOf(mode)])
+      await openGame(page, mode === 5 ? 6 : 5)
+      expect(await popupFades()).toBe(0)
+      await modeRadio(page, mode).click()
+      await expect.poll(popupFades).toBe(2)
+      await expect(statsDialog(page, mode)).toBeVisible()
     })
 
     test('opens a lost game saved earlier', async ({ page }) => {
