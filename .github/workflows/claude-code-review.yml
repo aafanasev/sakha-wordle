@@ -64,17 +64,26 @@ jobs:
           prompt: /review-pr ${{ github.event.pull_request.number }}
           claude_args: >-
             --max-turns 60
-            --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh pr comment:*),Bash(gh issue view:*),mcp__github_inline_comment__create_inline_comment"
-            --json-schema '{"type":"object","properties":{"result":{"type":"string","enum":["pass","fail"]},"summary":{"type":"string"}},"required":["result","summary"]}'
+            --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh issue view:*),mcp__github_inline_comment__create_inline_comment"
+            --json-schema '{"type":"object","properties":{"result":{"type":"string","enum":["pass","fail"]},"summary":{"type":"string"},"findings":{"type":"integer"}},"required":["result","summary","findings"]}'
 
+      # Posts the summary only when there is something to read, so a clean pass sends no
+      # notification. The green check and the run's summary say it passed.
       - name: Report the result
         env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
           REVIEW: ${{ steps.review.outputs.structured_output }}
         run: |
           result=$(jq -r '.result // empty' <<< "${REVIEW:-{\}}")
-          jq -r '.summary // empty' <<< "${REVIEW:-{\}}" >> "$GITHUB_STEP_SUMMARY"
+          findings=$(jq -r '.findings // 0' <<< "${REVIEW:-{\}}")
+          jq -r '.summary // empty' <<< "${REVIEW:-{\}}" > summary.md
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+          if [ "$result" = fail ] || [ "$findings" -gt 0 ]; then
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file summary.md
+          fi
           case "$result" in
-            pass) echo "The review passed." ;;
+            pass) echo "The review passed with $findings findings." ;;
             fail) echo "::error::The review found problems. See its comments on the PR."; exit 1 ;;
             *) echo "::error::The review gave no result. See the log of the step above."; exit 1 ;;
           esac
