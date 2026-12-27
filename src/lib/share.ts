@@ -1,7 +1,6 @@
 import { log } from './analytics'
 import { getGuessStatuses } from './statuses'
 import { Game } from './words'
-import { TELEGRAM_URL } from '../constants/settings'
 import { GAME_TITLE } from '../constants/strings'
 
 export const postStatusToX = (game: Game, guesses: string[], lost: boolean) => {
@@ -12,20 +11,6 @@ export const postStatusToX = (game: Game, guesses: string[], lost: boolean) => {
       encodeURIComponent(getText(game, guesses, lost)),
     '_blank'
   )
-}
-
-// Telegram links can't fill in a comment, so the result is copied for the
-// player to paste under the day's post.
-export const shareToTelegram = (
-  game: Game,
-  guesses: string[],
-  lost: boolean
-) => {
-  log('telegram')
-  navigator.clipboard.writeText(
-    getText(game, guesses, lost, '/?utm_source=telegram')
-  )
-  window.open(TELEGRAM_URL, '_blank')
 }
 
 export const vkStatus = (game: Game, guesses: string[], lost: boolean) => {
@@ -65,11 +50,11 @@ const getStats = (guesses: string[], lost: boolean) => {
   return `${lost ? 'X' : guesses.length}/6`
 }
 
-const getText = (game: Game, guesses: string[], lost: boolean, path = '') => {
+const getText = (game: Game, guesses: string[], lost: boolean) => {
   return (
     `${getHeading(game)} ${getStats(guesses, lost)}\n\n` +
     generateEmojiGrid(guesses, game.solution) +
-    `\n\n#буордулу\n\n${window.location.origin}${path}`
+    `\n\n#буордулу\n\n${window.location.origin}`
   )
 }
 
