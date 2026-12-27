@@ -3,6 +3,7 @@
 export {}
 
 const mockLogEvent = jest.fn()
+const mockInitializeAnalytics = jest.fn()
 const mockIsSupported = jest.fn()
 let mockBlocked = false
 
@@ -11,7 +12,10 @@ jest.mock('firebase/analytics', () => {
     throw new Error('Loading chunk failed')
   }
   return {
-    getAnalytics: (app: string) => ({ app }),
+    initializeAnalytics: (app: string, options: unknown) => {
+      mockInitializeAnalytics(options)
+      return { app }
+    },
     isSupported: () => mockIsSupported(),
     logEvent: (...args: unknown[]) => mockLogEvent(...args),
   }
@@ -27,6 +31,23 @@ const loadPage = () => {
   window.dispatchEvent(new Event('load'))
 }
 
+const setDisplay = ({
+  iosStandalone,
+  mediaStandalone = false,
+}: {
+  iosStandalone?: boolean
+  mediaStandalone?: boolean
+}) => {
+  Object.defineProperty(navigator, 'standalone', {
+    configurable: true,
+    value: iosStandalone,
+  })
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    value: () => ({ matches: mediaStandalone }),
+  })
+}
+
 const unhandled = jest.fn()
 beforeAll(() => {
   Object.defineProperty(document, 'readyState', {
@@ -37,12 +58,16 @@ beforeAll(() => {
 })
 afterAll(() => {
   delete (document as any).readyState
+  delete (navigator as any).standalone
+  delete (window as any).matchMedia
   process.off('unhandledRejection', unhandled)
 })
 
 beforeEach(() => {
   jest.resetModules()
   mockLogEvent.mockReset()
+  mockInitializeAnalytics.mockReset()
+  setDisplay({})
   mockIsSupported.mockReset().mockResolvedValue(true)
   mockBlocked = false
   readyState = 'loading'
@@ -96,4 +121,19 @@ test('a failed download of Firebase drops events silently', async () => {
   expect(unhandled).not.toHaveBeenCalled()
   expect(error).not.toHaveBeenCalled()
   error.mockRestore()
+})
+
+test.each([
+  ['an iPhone Home Screen', { iosStandalone: true }, 'standalone'],
+  ['another Home Screen', { mediaStandalone: true }, 'standalone'],
+  ['Safari on an iPhone', { iosStandalone: false }, 'browser'],
+  ['another browser', {}, 'browser'],
+])('opened from %s, display_mode is set', async (_, display, expected) => {
+  setDisplay(display)
+  readyState = 'complete'
+  await import('./analytics')
+  await settle()
+  expect(mockInitializeAnalytics.mock.calls).toEqual([
+    [{ config: { user_properties: { display_mode: expected } } }],
+  ])
 })
