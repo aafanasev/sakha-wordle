@@ -67,20 +67,21 @@ export const Game = ({
     const loaded = loadGameStateFromLocalStorage(mode)
     return loaded?.solution === solution ? loaded.guesses : []
   })
-  // A game won before the board opened (a reload, or a switch of mode)
-  // opens its statistics at once: the win message is for the winning guess.
+  // A game finished before the board opened (a reload, or a switch of mode)
+  // opens its statistics at once: the messages are for the last guess.
   const wasWonOnOpen = savedGuesses.includes(solution)
+  const wasLostOnOpen = savedGuesses.length === MAX_CHALLENGES && !wasWonOnOpen
 
   const [currentGuess, setCurrentGuess] = useState('')
   const [isGameWon, setIsGameWon] = useState(wasWonOnOpen)
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false)
   const [isNotEnoughLetters, setIsNotEnoughLetters] = useState(false)
-  const [isStatsModalOpen, setIsStatsModalOpen] = useState(wasWonOnOpen)
+  const [isStatsModalOpen, setIsStatsModalOpen] = useState(
+    wasWonOnOpen || wasLostOnOpen
+  )
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false)
   const [isWordNotFoundAlertOpen, setIsWordNotFoundAlertOpen] = useState(false)
-  const [isGameLost, setIsGameLost] = useState(
-    savedGuesses.length === MAX_CHALLENGES && !wasWonOnOpen
-  )
+  const [isGameLost, setIsGameLost] = useState(wasLostOnOpen)
   const [successAlert, setSuccessAlert] = useState('')
   const [isRevealing, setIsRevealing] = useState(false)
   const [guesses, setGuesses] = useState(savedGuesses)
@@ -119,7 +120,7 @@ export const Game = ({
         }, REVEAL_TIME_MS * wordLength)
       )
     }
-    if (isGameLost) {
+    if (isGameLost && !wasLostOnOpen) {
       timers.push(
         setTimeout(() => {
           setIsStatsModalOpen(true)
@@ -127,7 +128,7 @@ export const Game = ({
       )
     }
     return () => timers.forEach(clearTimeout)
-  }, [isGameWon, isGameLost, wasWonOnOpen, wordLength])
+  }, [isGameWon, isGameLost, wasWonOnOpen, wasLostOnOpen, wordLength])
 
   const onChar = (value: string) => {
     if (
@@ -285,7 +286,10 @@ export const Game = ({
         message={WORD_NOT_FOUND_MESSAGE}
         isOpen={isWordNotFoundAlertOpen}
       />
-      <Alert message={CORRECT_WORD_MESSAGE(solution)} isOpen={isGameLost} />
+      <Alert
+        message={CORRECT_WORD_MESSAGE(solution)}
+        isOpen={isGameLost && !wasLostOnOpen}
+      />
       <Alert
         message={successAlert}
         isOpen={successAlert !== ''}
