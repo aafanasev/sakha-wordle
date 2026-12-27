@@ -11,7 +11,7 @@ type Props = {
 
 export const BaseModal = ({ title, children, isOpen, handleClose }: Props) => {
   return (
-    <Transition.Root show={isOpen} as={Fragment}>
+    <Transition.Root show={isOpen} appear as={Fragment}>
       <Dialog
         as="div"
         className="fixed z-10 inset-0 overflow-y-auto"
