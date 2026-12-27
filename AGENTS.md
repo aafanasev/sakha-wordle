@@ -62,7 +62,7 @@ For pull requests that change the build, `.github/workflows/bundle-size.yml` bui
 - `src/lib/definitions.ts` — definitions are only shown on the result screen, so each mode's file is a separate chunk (`definitions5` / `definitions6`, about 11 KB gzipped each) kept out of `main.js`. `Game` starts loading it once the board is on screen; `useDefinition` shows the definition when it arrives, and nothing if loading fails. Never import `definitions5.ts` or `definitions6.ts` statically from app code: that puts them back into `main.js`
 - `src/lib/statuses.ts` — `getGuessStatuses(guess, solution)` / `getStatuses(guesses, solution)` compute per-character `CharStatus` (`absent` | `present` | `correct`)
 - `src/lib/stats.ts` + `src/lib/localStorage.ts` — persistence of game state and statistics in `localStorage`
-- `src/lib/analytics.ts` — Firebase Analytics wrapper (`log(eventName, params?)`)
+- `src/lib/analytics.ts` — Firebase Analytics wrapper (`log(eventName, params?)`). The `page_view` of each visit sets the user property `display_mode`, which Google Analytics keeps for the player's later events: `standalone` when the game was opened from a Home Screen icon, `browser` otherwise
 - `src/constants/settings.ts` — game constants (`MAX_CHALLENGES=6`, timing values); the word length is the mode
 - `src/constants/strings.ts` — all UI strings in Yakut; edit here for any copy changes
 
