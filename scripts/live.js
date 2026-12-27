@@ -6,7 +6,7 @@
 // the old ones may still be served: files that differ are fetched again,
 // for up to `--wait` minutes (default 0).
 //
-//   node e2e/live.js [--wait 15]
+//   node scripts/live.js [--wait 15]
 const crypto = require('crypto')
 const fs = require('fs')
 const path = require('path')

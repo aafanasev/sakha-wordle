@@ -4,6 +4,7 @@ on:
     paths:
       - 'src/**'
       - 'e2e/**'
+      - 'scripts/**'
       - 'playwright.config.ts'
       - '.prettierrc'
       - 'package.json'
@@ -15,6 +16,7 @@ on:
     paths:
       - 'src/**'
       - 'e2e/**'
+      - 'scripts/**'
       - 'playwright.config.ts'
       - '.prettierrc'
       - 'package.json'

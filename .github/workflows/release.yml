@@ -1,0 +1,26 @@
+name: Release
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'docs/**'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Tag the released version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="v$(jq -r .version package.json)"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$version" --silent; then
+            echo "::error::$version is already released. Build docs/ with npm run pack, which raises the version."
+            exit 1
+          fi
+          gh release create "$version" --target "$GITHUB_SHA" --generate-notes

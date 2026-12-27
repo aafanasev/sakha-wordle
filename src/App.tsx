@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useLayoutEffect } from 'react'
 import { Game } from './Game'
 import { log } from './lib/analytics'
 import { DEFAULT_MODE, Mode, parseMode } from './lib/words'
@@ -46,7 +46,9 @@ function App() {
     }
   }, [isDarkMode])
 
-  useEffect(() => {
+  // Saved before the switch is painted: an ordinary effect runs a moment later,
+  // and leaving the page in between would lose the mode.
+  useLayoutEffect(() => {
     saveModeToLocalStorage(mode)
     showModeInUrl(mode)
   }, [mode])

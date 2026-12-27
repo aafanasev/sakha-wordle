@@ -1,6 +1,6 @@
 {
   "name": "game",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "private": true,
   "dependencies": {
     "@headlessui/react": "^1.4.2",
@@ -25,13 +25,13 @@
   "scripts": {
     "build": "react-scripts build",
     "eject": "react-scripts eject",
-    "fix": "prettier --write src e2e playwright.config.ts",
-    "lint": "prettier --check src e2e playwright.config.ts",
+    "fix": "prettier --write src e2e scripts playwright.config.ts",
+    "lint": "prettier --check src e2e scripts playwright.config.ts",
     "start": "react-scripts start",
     "test": "react-scripts test",
     "e2e": "playwright test",
     "prepare": "husky install",
-    "pack": "npm run fix && npm run test && npm run build && rm -rf docs && mv build docs"
+    "pack": "npm run fix && npm run test && npm version minor --no-git-tag-version && npm run build && rm -rf docs && mv build docs"
   },
   "eslintConfig": {
     "extends": [
@@ -65,6 +65,6 @@
     "tailwindcss": "^3.0.12"
   },
   "lint-staged": {
-    "{src,e2e}/*.{ts,tsx,js,jsx,css,md}": "prettier --write"
+    "{src,e2e,scripts}/*.{ts,tsx,js,jsx,css,md}": "prettier --write"
   }
 }

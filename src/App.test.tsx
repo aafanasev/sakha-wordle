@@ -15,6 +15,7 @@ import { VALID_GUESSES_6 } from './constants/validGuesses6'
 import { DEFINITIONS_6 } from './constants/definitions6'
 import { getGame, getWordOfDay, Mode } from './lib/words'
 import { log } from './lib/analytics'
+import { version } from '../package.json'
 
 jest.mock('./lib/analytics', () => ({ log: jest.fn() }))
 
@@ -103,7 +104,7 @@ test('each mode has words of its own length', () => {
   )
 })
 
-test('a rejected full-length guess is logged once per word', () => {
+test('a rejected full-length guess is logged each time it is entered', () => {
   jest.useFakeTimers()
   localStorage.clear()
   window.history.replaceState(null, '', '/')
@@ -125,12 +126,11 @@ test('a rejected full-length guess is logged once per word', () => {
   expect(rejectedLogs()).toHaveLength(1)
   expect(log).toHaveBeenCalledWith('guess_rejected', {
     word: rejected,
-    mode: 5,
   })
 
-  // pressing Enter again on the same word isn't counted twice
+  // pressing Enter again on the same word logs it again
   fireEvent.keyUp(window, { key: 'Enter', code: 'Enter' })
-  expect(rejectedLogs()).toHaveLength(1)
+  expect(rejectedLogs()).toHaveLength(2)
 
   localStorage.clear()
   jest.useRealTimers()
@@ -343,6 +343,14 @@ test('vibration is on by default and can be turned off', () => {
   Reflect.deleteProperty(navigator, 'vibrate')
 })
 
+test('settings show the app version', () => {
+  const { container } = render(<App />)
+  fireEvent.click(container.querySelectorAll('svg')[2])
+  expect(
+    screen.getByText((_, element) => element?.textContent === `v${version}`)
+  ).toBeInTheDocument()
+})
+
 describe('analytics events of a finished game', () => {
   beforeEach(() => {
     jest.useFakeTimers('modern')
@@ -382,7 +390,6 @@ describe('analytics events of a finished game', () => {
 
       expect(gameEvents()).toHaveLength(1)
       expect(log).toHaveBeenCalledWith('game_won', {
-        mode,
         word: solution.toLowerCase(),
         puzzle: solutionIndex,
         first_guess: first.toLowerCase(),
@@ -398,7 +405,6 @@ describe('analytics events of a finished game', () => {
     type(solution)
 
     expect(log).toHaveBeenCalledWith('game_won', {
-      mode: 5,
       word: solution.toLowerCase(),
       puzzle: solutionIndex,
       first_guess: solution.toLowerCase(),
@@ -420,7 +426,6 @@ describe('analytics events of a finished game', () => {
 
     expect(gameEvents()).toHaveLength(1)
     expect(log).toHaveBeenCalledWith('game_lost', {
-      mode: 5,
       word: solution.toLowerCase(),
       puzzle: solutionIndex,
       first_guess: wrong.toLowerCase(),

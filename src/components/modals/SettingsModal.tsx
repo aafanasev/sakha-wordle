@@ -93,6 +93,9 @@ export const SettingsModal = ({
         />
       </div>
       <CommunityLinks />
+      <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">
+        v{process.env.REACT_APP_VERSION}
+      </p>
     </BaseModal>
   )
 }
