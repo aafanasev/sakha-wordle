@@ -13,20 +13,6 @@ export const postStatusToX = (game: Game, guesses: string[], lost: boolean) => {
   )
 }
 
-export const vkStatus = (game: Game, guesses: string[], lost: boolean) => {
-  log('vk')
-  window.open(
-    'https://vk.com/share.php' +
-      '?url=' +
-      encodeURIComponent(window.location.origin) +
-      '&title=' +
-      encodeURIComponent(
-        `${getHeading(game)} ${getStats(guesses, lost)} #буордулу`
-      ),
-    '_blank'
-  )
-}
-
 export const canShareNatively = () =>
   typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
@@ -37,7 +23,7 @@ export const shareStatus = (game: Game, guesses: string[], lost: boolean) => {
 }
 
 export const copyStatus = (game: Game, guesses: string[], lost: boolean) => {
-  log('copy')
+  log('share')
   navigator.clipboard.writeText(getText(game, guesses, lost))
 }
 
