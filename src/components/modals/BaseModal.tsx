@@ -1,4 +1,4 @@
-import { Fragment, MutableRefObject } from 'react'
+import { Fragment } from 'react'
 import { Dialog, Transition } from '@headlessui/react'
 import { XCircleIcon } from '@heroicons/react/outline'
 
@@ -7,24 +7,15 @@ type Props = {
   children: React.ReactNode
   isOpen: boolean
   handleClose: () => void
-  // Focused when the popup opens; without it, the first link or button is.
-  initialFocus?: MutableRefObject<HTMLElement | null>
 }
 
-export const BaseModal = ({
-  title,
-  children,
-  isOpen,
-  handleClose,
-  initialFocus,
-}: Props) => {
+export const BaseModal = ({ title, children, isOpen, handleClose }: Props) => {
   return (
     <Transition.Root show={isOpen} appear as={Fragment}>
       <Dialog
         as="div"
         className="fixed z-10 inset-0 overflow-y-auto"
         onClose={handleClose}
-        initialFocus={initialFocus}
       >
         <div className="flex items-center justify-center min-h-screen py-10 px-4 text-center sm:block sm:p-0">
           <Transition.Child
