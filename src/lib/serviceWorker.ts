@@ -55,33 +55,53 @@ export const isPlaying = () =>
 
 type Worker = Pick<ServiceWorker, 'postMessage'>
 
+// How long a new version may take to take over once asked.
+const ACTIVATION_TIMEOUT_MS = 10000
+
 // The update rules, apart from the browser's events so that they can be tested.
-export const createUpdater = (isPlaying: () => boolean, reload: () => void) => {
-  // A new version was asked to take over and hasn't yet.
-  let isActivating = false
+// retry asks again for whichever version is waiting then.
+export const createUpdater = (
+  isPlaying: () => boolean,
+  reload: () => void,
+  retry: () => void,
+  later: (callback: () => void) => void = (callback) => {
+    setTimeout(callback, ACTIVATION_TIMEOUT_MS)
+  }
+) => {
+  // The new version asked to take over, until it does or the time runs out.
+  let asked: Worker | null = null
   // A new version took over, but the page still runs the old version's code.
   let isReloadPending = false
 
   const reloadIfSafe = () => {
-    if (isReloadPending && !isActivating && !isPlaying()) {
+    if (isReloadPending && !asked && !isPlaying()) {
       reload()
     }
   }
 
   return {
     // A new version is installed and waits for the old version's pages to
-    // close; it takes over now if the player hasn't started today's game.
+    // close; it takes over now if the player hasn't started today's game. A
+    // later version replaces one that was asked and hasn't taken over.
     onWaiting: (worker: Worker) => {
-      if (isActivating || isPlaying()) {
+      if (worker === asked || isPlaying()) {
         return
       }
-      isActivating = true
+      asked = worker
       worker.postMessage({ type: 'SKIP_WAITING' })
+      // A request that has no effect mustn't hold back updates for as long as
+      // the tab stays open.
+      later(() => {
+        if (asked === worker) {
+          asked = null
+          retry()
+        }
+      })
     },
     // A new version took over, asked by this page or by another tab. The
     // player may have typed meanwhile: then the reload waits until it is safe.
     onControllerChange: () => {
-      isActivating = false
+      asked = null
       isReloadPending = true
       reloadIfSafe()
     },
@@ -138,7 +158,11 @@ export const registerServiceWorker = () => {
   ) {
     return
   }
-  const updater = createUpdater(isPlaying, () => window.location.reload())
+  const updater = createUpdater(
+    isPlaying,
+    () => window.location.reload(),
+    () => retryUpdate()
+  )
   navigator.serviceWorker.addEventListener(
     'controllerchange',
     updater.onControllerChange

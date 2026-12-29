@@ -15,13 +15,16 @@ import {
   precacheAndRoute,
 } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
-import { rejectEmptyResponses } from './lib/precache'
+import { createPrecacheCheck } from './lib/precache'
 
 declare const self: ServiceWorkerGlobalScope
 
-// An empty file fails the installation instead of being cached.
-addPlugins([rejectEmptyResponses])
-precacheAndRoute(self.__WB_MANIFEST)
+const manifest = self.__WB_MANIFEST
+
+// An empty file, or an index.html from another release, fails the
+// installation instead of being cached.
+addPlugins([createPrecacheCheck(manifest)])
+precacheAndRoute(manifest)
 
 // Opening the site gets the cached page. Addresses of files, such as the Yandex
 // verification page, go to the network.

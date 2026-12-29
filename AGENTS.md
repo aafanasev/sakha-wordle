@@ -92,8 +92,9 @@ For pull requests that change the build, `.github/workflows/bundle-size.yml` bui
 
 - Never rename `service-worker.js`: browsers look for new versions at that address.
 - The precache list is every file of the build, so new chunks (such as the definitions) are cached with no change here.
-- `src/lib/precache.ts` refuses empty files and error statuses while caching, which fails the new version's installation: GitHub Pages once served empty files after a deployment, and a cached empty `index.html` would keep the game blank. The previous version keeps serving, and the browser tries again on a later visit.
+- `src/lib/precache.ts` refuses empty files, error statuses and an `index.html` that doesn't load the new version's `main.js` and `main.css`, which fails the new version's installation. GitHub Pages once served empty files after a deployment, and a cached empty `index.html` would keep the game blank; while the CDN catches up it can also serve the previous release's `index.html`, whose bundles the new version doesn't cache. The previous version keeps serving, and the browser tries again on a later visit.
 - Switching to an untouched board retries a version held back by a started game in the other mode.
+- A version asked to take over that hasn't done so within 10 seconds is asked again, and a newer waiting version replaces it.
 - Every address on the site without a file extension gets the cached game, so a new page needs an address ending in a file name (such as `help.html`), or an entry in the `NavigationRoute` denylist.
 - If a release crashes the game before `serviceWorker.ts` runs, nothing asks the fixed version to take over, so it waits until every tab of the game closes, which on a Home Screen app can take days. Use the switch-off below for a release like that.
 - A player still on an old version shows it in Settings; the `main_js` attribute in Firebase Performance shows how many loads came from the worker.
