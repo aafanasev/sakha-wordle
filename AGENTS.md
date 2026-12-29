@@ -149,6 +149,17 @@ Issues and PRs go through these steps. The instructions for each are in `.claude
 - When you notice a flaky test or a possible bug you aren't fixing, open an issue for it, or ask for one if you can't. Two that were only mentioned in PRs #80 and #83 became #86 and #87.
 - Don't write code comments that say what was left out or why. Put that in the PR description.
 
+### Planning a change
+
+Before building any new channel, service or repository, send the owner a five-line check and wait for their OK (in an unattended run, post it as a comment on the issue and stop):
+- **Goal:** the number it should move.
+- **Simplest option:** including what the game already does.
+- **Riskiest assumption:** checked with a source or a quick test, not a guess.
+- **What the player does:** every tap, with limits stated first.
+- **Stop rule:** when we drop it. If it needs a second rebuild, stop and rethink the goal with the owner first.
+
+Small fixes and word updates skip this check.
+
 ### Unattended runs
 
 When nobody is in the conversation to answer (`weekly-lessons` may change `.claude/`, tests, lint rules and this file without an issue):
