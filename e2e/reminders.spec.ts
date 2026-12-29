@@ -1,3 +1,5 @@
+/// <reference lib="webworker" />
+
 import { devices } from '@playwright/test'
 import { expect, openGame, test } from './game'
 import {
@@ -23,33 +25,40 @@ test('shows a pushed reminder, and a tap on it opens the game', async ({
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.reload()
 
+  // Records what the worker shows. registration.getNotifications() can't tell:
+  // asked while a notification is being shown, Chromium forgets it.
+  const [worker] = context.serviceWorkers()
+  await worker.evaluate(() => {
+    const { registration } = self as unknown as ServiceWorkerGlobalScope
+    const show = registration.showNotification.bind(registration)
+    registration.showNotification = async (title, options) => {
+      await show(title, options)
+      Object.assign(self, { shown: { title, body: options?.body } })
+    }
+  })
   await client.send('ServiceWorker.deliverPushMessage', {
     origin: new URL(page.url()).origin,
     registrationId: await registered,
     data: JSON.stringify({ notification: { title: 'Title', body: 'Body' } }),
   })
-  const shown = () =>
-    page.evaluate(async () => {
-      const { getNotifications } = ServiceWorkerRegistration.prototype
-      const registration = await navigator.serviceWorker.ready
-      const list = await getNotifications.call(registration)
-      return list.map(({ title, body }) => ({ title, body }))
-    })
-  await expect.poll(shown).toEqual([{ title: 'Title', body: 'Body' }])
+  await expect
+    .poll(() => worker.evaluate(() => Reflect.get(self, 'shown')))
+    .toEqual({ title: 'Title', body: 'Body' })
 
-  await context.serviceWorkers()[0].evaluate(async () => {
-    const worker = self as unknown as ServiceWorkerGlobalScope
+  const isClosed = await worker.evaluate(() => {
     // Browsers let a worker focus a page only after a real tap.
     WindowClient.prototype.focus = async function () {
       return this
     }
-    const [notification] = await worker.registration.getNotifications()
-    worker.dispatchEvent(
-      new NotificationEvent('notificationclick', { notification })
+    let isClosed = false
+    const notification = { close: () => (isClosed = true) }
+    self.dispatchEvent(
+      Object.assign(new ExtendableEvent('notificationclick'), { notification })
     )
+    return isClosed
   })
+  expect(isClosed).toBe(true)
   await expect(page).toHaveURL(/utm_source=reminder/)
-  await expect.poll(shown).toEqual([])
 })
 
 test.describe('in Safari on an iPhone', () => {
