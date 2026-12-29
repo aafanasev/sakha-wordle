@@ -392,10 +392,10 @@ describe('analytics events of a finished game', () => {
     )!
 
   test.each([5, 6] as Mode[])(
-    'game_won in mode %i sends the word, puzzle and first guess',
+    'game_won in mode %i sends the word and first guess',
     (mode) => {
       window.history.replaceState(null, '', `/#${mode}`)
-      const { solution, solutionIndex } = getGame(mode)
+      const { solution } = getGame(mode)
       const first = wrongWord(mode)
       render(<App />)
       type(first)
@@ -407,7 +407,6 @@ describe('analytics events of a finished game', () => {
       expect(gameEvents()).toHaveLength(1)
       expect(log).toHaveBeenCalledWith('game_won', {
         word: solution.toLowerCase(),
-        puzzle: solutionIndex,
         first_guess: first.toLowerCase(),
         guesses: 2,
       })
@@ -416,21 +415,20 @@ describe('analytics events of a finished game', () => {
 
   test('game_won on the first guess has it as the first guess', () => {
     window.history.replaceState(null, '', '/#5')
-    const { solution, solutionIndex } = getGame(5)
+    const { solution } = getGame(5)
     render(<App />)
     type(solution)
 
     expect(log).toHaveBeenCalledWith('game_won', {
       word: solution.toLowerCase(),
-      puzzle: solutionIndex,
       first_guess: solution.toLowerCase(),
       guesses: 1,
     })
   })
 
-  test('game_lost sends the word, puzzle and first guess', () => {
+  test('game_lost sends the word and first guess', () => {
     window.history.replaceState(null, '', '/#5')
-    const { solution, solutionIndex } = getGame(5)
+    const { solution } = getGame(5)
     const wrong = wrongWord(5)
     render(<App />)
     for (let i = 0; i < 6; i++) {
@@ -443,7 +441,6 @@ describe('analytics events of a finished game', () => {
     expect(gameEvents()).toHaveLength(1)
     expect(log).toHaveBeenCalledWith('game_lost', {
       word: solution.toLowerCase(),
-      puzzle: solutionIndex,
       first_guess: wrong.toLowerCase(),
     })
   })
