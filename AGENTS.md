@@ -158,6 +158,20 @@ Issues and PRs go through these steps. The instructions for each are in `.claude
 
 - When you notice a flaky test or a possible bug you aren't fixing, open an issue for it, or ask for one if you can't. Two that were only mentioned in PRs #80 and #83 became #86 and #87.
 - Don't write code comments that say what was left out or why. Put that in the PR description.
+- Prefer less code over handling rare, harmless cases.
+- For a small UI problem, reproduce it first, then fix it only in the component that has it, rather than adding props to shared ones. If it doesn't reproduce, drop the fix.
+- When a PR changes the UI and you already made a screenshot of the change, show it in the PR description too, without adding the image file to `main`. Don't make a screenshot only for this.
+
+### Planning a change
+
+Before building any new channel, service or repository, send the owner a five-line check and wait for their OK (in an unattended run, post it as a comment on the issue and stop):
+- **Goal:** the number it should move.
+- **Simplest option:** including what the game already does.
+- **Riskiest assumption:** checked with a source or a quick test, not a guess.
+- **What the player does:** every tap, with limits stated first.
+- **Stop rule:** when we drop it. If it needs a second rebuild, stop and rethink the goal with the owner first.
+
+Small fixes and word updates skip this check.
 
 ### Unattended runs
 
