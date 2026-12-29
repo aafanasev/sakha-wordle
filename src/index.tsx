@@ -2,16 +2,12 @@ import React from 'react'
 import ReactDOM from 'react-dom'
 import './index.css'
 import App from './App'
-import reportWebVitals from './reportWebVitals'
-import { loadGameStateFromLocalStorage } from './lib/localStorage'
+import { hasSavedData } from './lib/localStorage'
 import { reportLoadTimings } from './lib/performance'
 import { registerServiceWorker } from './lib/serviceWorker'
-import { MODES } from './lib/words'
 
 // Read before the first render, which saves the game state.
-const returning = MODES.some(
-  (mode) => loadGameStateFromLocalStorage(mode) !== null
-)
+const returning = hasSavedData()
 
 ReactDOM.render(
   <React.StrictMode>
@@ -22,8 +18,3 @@ ReactDOM.render(
 
 reportLoadTimings(returning)
 registerServiceWorker()
-
-// If you want to start measuring performance in your app, pass a function
-// to log results (for example: reportWebVitals(console.log))
-// or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals
-reportWebVitals()
