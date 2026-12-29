@@ -260,6 +260,10 @@ export const WORDS_6 = [
   'тэллэй',
   'куйаар',
   'мичээр',
+  'кыайыы',
+  'кыптый',
+  'туртас',
+  'көмнөх',
 ]
 
 // The schedule of the six-letter words, as SCHEDULE_5 in wordlist5.ts. The first
@@ -267,4 +271,5 @@ export const WORDS_6 = [
 export const SCHEDULE_6: { from: string; words: number }[] = [
   { from: '2026-12-12', words: 250 },
   { from: '2027-02-01', words: 253 },
+  { from: '2027-03-01', words: 257 },
 ]
