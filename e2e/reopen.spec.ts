@@ -4,6 +4,7 @@ import {
   expect,
   guess,
   lostAlert,
+  modeRadio,
   MAX_CHALLENGES,
   MODES,
   openGame,
@@ -39,6 +40,26 @@ const expectFinishedBoard = async (
   }
 }
 
+// Counts the fades that start in popups, from the page load on.
+const countPopupFades = async (page: Page) => {
+  await page.addInitScript(() => {
+    const counter = window as unknown as { popupFades: number }
+    counter.popupFades = 0
+    document.addEventListener('transitionrun', (event) => {
+      if (
+        event.propertyName === 'opacity' &&
+        (event.target as Element).closest('[role="dialog"]')
+      ) {
+        counter.popupFades++
+      }
+    })
+  })
+  return () =>
+    page.evaluate(
+      () => (window as unknown as { popupFades: number }).popupFades
+    )
+}
+
 for (const mode of MODES) {
   test.describe(`${mode} letters`, () => {
     test('reopens a game won today', async ({ page }) => {
@@ -67,8 +88,8 @@ for (const mode of MODES) {
       const stats = await storedStats(page, mode)
 
       await page.reload()
-      await expect(lostAlert(page, mode)).toBeVisible()
       await expectFinishedBoard(page, mode, guesses)
+      await expect(lostAlert(page, mode)).toHaveCount(0)
       expect(await storedStats(page, mode)).toEqual(stats)
     })
 
@@ -84,11 +105,41 @@ for (const mode of MODES) {
       await expectNoWinMessage(page, mode)
     })
 
+    for (const result of ['won', 'lost']) {
+      const guesses =
+        result === 'won'
+          ? [solutionOf(mode)]
+          : wrongGuesses(mode, MAX_CHALLENGES)
+
+      test(`fades in the popup of a ${result} game`, async ({ page }) => {
+        const popupFades = await countPopupFades(page)
+        await seedGame(page, mode, guesses)
+        await openGame(page, mode)
+        // The backdrop and the popup itself.
+        await expect.poll(popupFades, { timeout: 1000 }).toBe(2)
+        await expect(statsDialog(page, mode)).toBeVisible()
+      })
+
+      test(`fades in the popup when switching to a ${result} game`, async ({
+        page,
+      }) => {
+        const popupFades = await countPopupFades(page)
+        await seedGame(page, mode, guesses)
+        await openGame(page, mode === 5 ? 6 : 5)
+        expect(await popupFades()).toBe(0)
+        await modeRadio(page, mode).click()
+        await expect.poll(popupFades, { timeout: 1000 }).toBe(2)
+        await expect(statsDialog(page, mode)).toBeVisible()
+      })
+    }
+
     test('opens a lost game saved earlier', async ({ page }) => {
       const guesses = wrongGuesses(mode, MAX_CHALLENGES)
       await seedGame(page, mode, guesses)
       await openGame(page, mode)
-      await expect(lostAlert(page, mode)).toBeVisible()
+      // The result screen opens at once, with no message before it.
+      await expect(statsDialog(page, mode)).toBeVisible({ timeout: 1000 })
+      await expect(lostAlert(page, mode)).toHaveCount(0)
       await expectFinishedBoard(page, mode, guesses)
     })
 

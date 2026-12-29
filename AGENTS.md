@@ -37,6 +37,7 @@ The lint, test, browser test and bundle size workflows start only for the files 
 
 `e2e/` holds Playwright tests that play the production build, served by `e2e/server.js`, in the projects of `playwright.config.ts`: Chromium, Firefox and WebKit on a desktop, and Pixel 7, iPhone 14 and iPhone SE profiles (screen size, touch, user agent). `.github/workflows/e2e.yml` runs each project as its own job and uploads the HTML report when one fails. The tests:
 - fix the clock on December 20, 2026 in `Asia/Yakutsk`, and work out the day's words with `getWordOfDay`, so new words don't break them; wrong guesses come from the word lists
+- play as someone who has opened the game before, so How to play stays closed; `test.use({ isFirstVisit: true })` starts with nothing saved
 - block every request that isn't to the local server (analytics), and fail on any uncaught page error
 - find tiles by `data-testid="row"` / `"cell"` and their colour by `data-status`, and keys by their names (Enter and Delete have `aria-label`s)
 - tap keys with `force`, since on iOS an invisible switch covers each key (see `Key.tsx`); Playwright can't press Cyrillic keys, so the physical keyboard test sends their `keyup` events
@@ -51,7 +52,7 @@ For pull requests that change the build, `.github/workflows/bundle-size.yml` bui
 
 `src/App.tsx` holds the settings and the mode, and renders `src/Game.tsx` keyed by mode: `Game` holds all the game logic of one mode (a single stateful component), so switching modes mounts it afresh. There is no Redux or global state management — everything is local React state passed down as props.
 
-**Modes:** each mode (`Mode` = `5` | `6`) has its own word lists, schedule, saved game and statistics; settings are shared. The 5-letter mode keeps the storage keys from before modes (`gameState`, `gameStats`); the 6-letter one adds the mode to them (`gameState6`, `gameStats6`). `mode` in localStorage remembers the last mode, and `#5` / `#6` in the URL opens one.
+**Modes:** each mode (`Mode` = `5` | `6`) has its own word lists, schedule, saved game and statistics; settings are shared. The 5-letter mode keeps the storage keys from before modes (`gameState`, `gameStats`); the 6-letter one adds the mode to them (`gameState6`, `gameStats6`). `mode` in localStorage remembers the last mode, and `#5` / `#6` in the URL opens one. Every board saves its game as soon as it opens, so a player with nothing in localStorage (`hasSavedData`) is on their first visit, and `Game` opens How to play for them. So nothing may write to localStorage before the first render.
 
 **Key data flow:**
 - `src/constants/wordlist5.ts` — `WORDS_5`, the answer words in the order they are played; `SCHEDULE_5`, the dated eras that say how many of them the daily word cycles through
@@ -94,6 +95,9 @@ For pull requests that change the build, `.github/workflows/bundle-size.yml` bui
 - The precache list is every file of the build, so new chunks (such as the definitions) are cached with no change here.
 - `src/lib/precache.ts` refuses empty files and error statuses while caching, which fails the new version's installation: GitHub Pages once served empty files after a deployment, and a cached empty `index.html` would keep the game blank. The previous version keeps serving, and the browser tries again on a later visit.
 - Switching to an untouched board retries a version held back by a started game in the other mode.
+- Every address on the site without a file extension gets the cached game, so a new page needs an address ending in a file name (such as `help.html`), or an entry in the `NavigationRoute` denylist.
+- If a release crashes the game before `serviceWorker.ts` runs, nothing asks the fixed version to take over, so it waits until every tab of the game closes, which on a Home Screen app can take days. Use the switch-off below for a release like that.
+- A player still on an old version shows it in Settings; the `main_js` attribute in Firebase Performance shows how many loads came from the worker.
 - `npm start` doesn't register it. To try it, serve `build/` on localhost, for example `python3 -m http.server -d build`, and use Chrome DevTools → Application → Service workers.
 - **To switch it off** after a bad release: delete `src/service-worker.ts`, put the code below in `public/service-worker.js`, then `npm run pack` and push. Each player's browser installs it on their next visit; it deletes the cache, removes itself and reloads the page, which then loads from the network as before.
 

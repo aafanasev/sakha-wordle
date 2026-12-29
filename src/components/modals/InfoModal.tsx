@@ -14,7 +14,11 @@ export const InfoModal = ({ isOpen, handleClose }: Props) => {
       isOpen={isOpen}
       handleClose={handleClose}
     >
-      <p className="text-sm text-gray-500 dark:text-gray-300">
+      {/* Takes the focus when the popup opens, instead of the link to X. */}
+      <p
+        tabIndex={0}
+        className="text-sm text-gray-500 outline-none dark:text-gray-300"
+      >
         Таайыллыбыт тылы 6-та холонон көрөн таайын. Хас холонон көрүү кэннэ,
         буукуба өҥө уларыйыа төһө чугаскытын көрдөрөөрү.
       </p>

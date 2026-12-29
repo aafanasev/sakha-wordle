@@ -57,6 +57,11 @@ export const reportLoadTimings = (returning: boolean) => {
   // The SDK loads after the page has, so that it doesn't slow down the load it
   // measures. It still gets the earlier timings, which the browser keeps.
   const start = () => {
+    // Opened offline from the service worker's cache, Firebase's own requests
+    // would fail with uncaught errors, as in analytics.ts.
+    if (!navigator.onLine) {
+      return
+    }
     Promise.all([import('firebase/performance'), import('./firebase')])
       .then(([{ getPerformance, trace }, { firebaseApp }]) => {
         const perf = getPerformance(firebaseApp)

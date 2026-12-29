@@ -27,6 +27,10 @@ export const loadGameStateFromLocalStorage = (mode: Mode) => {
   return state ? (JSON.parse(state) as StoredGameState) : null
 }
 
+// Every board saves its game as soon as it opens, so storage is empty only
+// until the player's first board has opened.
+export const hasSavedData = () => localStorage.length > 0
+
 const gameStatKey = 'gameStats'
 
 export type GameStats = {
