@@ -4,7 +4,6 @@ import {
   helpDialog,
   modeRadio,
   MODES,
-  openGame,
   test,
   wrongGuesses,
 } from './game'
@@ -32,7 +31,7 @@ for (const mode of MODES) {
     await expect(page.getByRole('dialog')).toHaveCount(0)
 
     await page.reload()
-    await openGame(page, other)
+    await expect(modeRadio(page, other)).toBeChecked()
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 }
