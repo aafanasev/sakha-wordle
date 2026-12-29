@@ -34,11 +34,11 @@ export const DARK_MODE_TEXT = 'Хараҥа көрүҥ'
 export const LOW_BACKSPACE_TEXT = '«Сот» аллараа, хаҥас өттүгэр'
 export const LOW_BACKSPACE_DESC = 'Сотор күлүүс аллараа устуруокаҕа көһөр'
 export const VIBRATION_TEXT = 'Баттаатахха дьигиһийии'
-export const REMINDERS_TEXT = 'Напоминание о новом слове'
-export const REMINDERS_DESC = 'Каждый день в 8:00'
+export const REMINDERS_TEXT = 'Саҥа тыл туһунан санатыы'
+export const REMINDERS_DESC = 'Күн аайы сарсыарда 8 чааска'
 export const REMINDERS_HOME_SCREEN_DESC =
-  'На iPhone напоминания приходят, только если игра добавлена на экран «Домой»: Поделиться → На экран «Домой»'
+  'iPhone-ҥа санатыы оонньууну «Домой» экраҥҥа эптэххэ эрэ кэлэр'
 export const REMINDERS_BLOCKED_DESC =
-  'Уведомления запрещены в настройках браузера'
+  'Биллэриилэр браузер туруорууларыгар бобуллубуттар'
 export const MODE_TEXT = 'Тыл уһуна'
 export const MODE_OPTION_TEXT = (letters: number) => `${letters} буукуба`

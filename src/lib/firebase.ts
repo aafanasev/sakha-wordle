@@ -12,4 +12,5 @@ export const firebaseApp = initializeApp({
 
 // The public half of the project's Web Push key pair (Firebase console →
 // Project settings → Cloud Messaging → Web Push certificates).
-export const vapidKey = ''
+export const vapidKey =
+  'BGFzh9Eje9HlQTnGzW3UsJ4OHhVjNhWAB-JvPq83hdSSMX6wxjMQY2PXafcWmrlIoa34O4O_e9bunxhzdkyQKg0'
