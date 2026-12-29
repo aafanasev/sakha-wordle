@@ -42,13 +42,23 @@ describe('hasStartedToday', () => {
 describe('createUpdater', () => {
   let playing: boolean
   let reload: jest.Mock
+  let retry: jest.Mock
+  let timeouts: (() => void)[]
   let updater: ReturnType<typeof createUpdater>
   const worker = () => ({ postMessage: jest.fn() })
+  const timeOut = () => timeouts.splice(0).forEach((callback) => callback())
 
   beforeEach(() => {
     playing = false
     reload = jest.fn()
-    updater = createUpdater(() => playing, reload)
+    retry = jest.fn()
+    timeouts = []
+    updater = createUpdater(
+      () => playing,
+      reload,
+      retry,
+      (callback) => timeouts.push(callback)
+    )
   })
 
   test('a new version takes over and reloads before the player starts', () => {
@@ -92,6 +102,34 @@ describe('createUpdater', () => {
     expect(reload).not.toHaveBeenCalled()
     updater.onControllerChange()
     expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  test('a later version replaces one that was asked and never took over', () => {
+    const stuck = worker()
+    updater.onWaiting(stuck)
+    const next = worker()
+    updater.onWaiting(next)
+    expect(next.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
+  })
+
+  test('a request with no effect is retried once the time runs out', () => {
+    const stuck = worker()
+    updater.onWaiting(stuck)
+    updater.onWaiting(stuck)
+    expect(stuck.postMessage).toHaveBeenCalledTimes(1)
+    expect(retry).not.toHaveBeenCalled()
+
+    timeOut()
+    expect(retry).toHaveBeenCalledTimes(1)
+    updater.onWaiting(stuck)
+    expect(stuck.postMessage).toHaveBeenCalledTimes(2)
+  })
+
+  test('a version that took over in time is not retried', () => {
+    updater.onWaiting(worker())
+    updater.onControllerChange()
+    timeOut()
+    expect(retry).not.toHaveBeenCalled()
   })
 
   test('a version that another tab activated reloads this tab when safe', () => {
@@ -141,7 +179,7 @@ describe('watch', () => {
     }
     watch(
       registration as unknown as ServiceWorkerRegistration,
-      createUpdater(isPlaying, jest.fn())
+      createUpdater(isPlaying, jest.fn(), jest.fn(), jest.fn())
     )
     expect(waiting.postMessage).not.toHaveBeenCalled()
 
