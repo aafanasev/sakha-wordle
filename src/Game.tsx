@@ -181,7 +181,6 @@ export const Game = ({
       setCurrentGuess('')
       const gameParams = {
         word: solution.toLowerCase(),
-        puzzle: game.solutionIndex,
         first_guess: [...guesses, currentGuess][0].toLowerCase(),
       }
 
