@@ -1,4 +1,4 @@
-import { Mode, MODES } from './words'
+import { Mode } from './words'
 
 // The 5-letter mode keeps the keys from before there were modes, so its
 // saved game and statistics carry over.
@@ -24,10 +24,9 @@ export const loadGameStateFromLocalStorage = (mode: Mode) => {
   return state ? (JSON.parse(state) as StoredGameState) : null
 }
 
-// Every board saves its game as soon as it opens, so there is none only until
-// the player's first board has opened.
-export const hasSavedGame = () =>
-  MODES.some((mode) => loadGameStateFromLocalStorage(mode) !== null)
+// Every board saves its game as soon as it opens, so storage is empty only
+// until the player's first board has opened.
+export const hasSavedData = () => localStorage.length > 0
 
 const gameStatKey = 'gameStats'
 
