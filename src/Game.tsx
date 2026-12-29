@@ -27,6 +27,7 @@ import {
 } from './constants/settings'
 import { log } from './lib/analytics'
 import { getGame, Mode } from './lib/words'
+import { noteBoard, noteInput } from './lib/serviceWorker'
 import { loadDefinitions } from './lib/definitions'
 import { addStatsForCompletedGame, loadStats } from './lib/stats'
 import {
@@ -66,7 +67,11 @@ export const Game = ({
   // The saved game of today's word, read once when the board opens.
   const [savedGuesses] = useState<string[]>(() => {
     const loaded = loadGameStateFromLocalStorage(mode)
-    return loaded?.solution === solution ? loaded.guesses : []
+    // A state saved on another day can have the same word, now that the
+    // list has wrapped around; states saved before `day` was added have none.
+    const isToday =
+      loaded?.day === undefined || loaded.day === game.solutionIndex
+    return loaded?.solution === solution && isToday ? loaded.guesses : []
   })
   // A game finished before the board opened (a reload, or a switch of mode)
   // opens its statistics at once: the messages are for the last guess.
@@ -99,8 +104,15 @@ export const Game = ({
   }, [mode])
 
   useEffect(() => {
-    saveGameStateToLocalStorage({ guesses, solution }, mode)
-  }, [guesses, solution, mode])
+    saveGameStateToLocalStorage(
+      { guesses, solution, day: game.solutionIndex },
+      mode
+    )
+  }, [guesses, solution, mode, game])
+
+  // The service worker reloads into a new version only while this board's
+  // puzzle hasn't started.
+  useEffect(() => noteBoard(mode, game.solutionIndex), [mode, game])
 
   useEffect(() => {
     // Cleared on unmount, so a switch of mode does not open the other
@@ -138,6 +150,7 @@ export const Game = ({
       guesses.length < MAX_CHALLENGES &&
       !isGameWon
     ) {
+      noteInput()
       setCurrentGuess(`${currentGuess}${value}`)
     }
   }

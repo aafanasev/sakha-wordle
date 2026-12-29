@@ -64,6 +64,7 @@ For pull requests that change the build, `.github/workflows/bundle-size.yml` bui
 - `src/lib/statuses.ts` — `getGuessStatuses(guess, solution)` / `getStatuses(guesses, solution)` compute per-character `CharStatus` (`absent` | `present` | `correct`)
 - `src/lib/stats.ts` + `src/lib/localStorage.ts` — persistence of game state and statistics in `localStorage`
 - `src/lib/analytics.ts` — Firebase Analytics wrapper (`log(eventName, params?)`). The `page_view` of each visit sets the user property `display_mode`, which Google Analytics keeps for the player's later events: `standalone` when the game was opened from a Home Screen icon, `browser` otherwise
+- `src/lib/performance.ts` — real players' load timings for Firebase Performance Monitoring, sent from the live site only; the `app_start` trace's `main_js` attribute says how `main.js` was fetched (`worker`, `cache`, `revalidated`, `network`)
 - `src/constants/settings.ts` — game constants (`MAX_CHALLENGES=6`, timing values); the word length is the mode
 - `src/constants/strings.ts` — all UI strings in Yakut; edit here for any copy changes
 
@@ -84,6 +85,35 @@ For pull requests that change the build, `.github/workflows/bundle-size.yml` bui
 **Version:** `version` in `package.json`, shown at the bottom of the Settings popup (`.env` passes it to the build as `REACT_APP_VERSION`). `npm run pack` raises the minor number, so every release has its own: commit `package.json` and `package-lock.json` together with `docs/`. When a change to `docs/` reaches `main`, `.github/workflows/release.yml` tags the commit `v<version>` and publishes a GitHub release listing the PRs merged since the last one. It fails if that version already has a release.
 
 `.github/workflows/live.yml` runs `scripts/live.js` after each Pages deployment and daily: it fetches every file of `docs/` from the live site and fails unless each one is served byte for byte as committed. A deployment once reported success but served some files empty, `index.html` among them, and the site loaded as a blank page; re-running the `pages-build-deployment` workflow publishes the files again. `--wait 15` retries for 15 minutes, since the CDN can serve the previous files for up to 10 minutes after a deployment. In Claude's cloud sessions, run it with `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` so `fetch` goes through the proxy.
+
+## Service worker
+
+`src/service-worker.ts` caches the whole build, so that a return visit loads with no network. CRA builds it with Workbox into `service-worker.js`, for production only. `src/lib/serviceWorker.ts` registers it and decides when a new version takes over: with a reload, only while the board on screen hasn't started today's puzzle (no guess saved for it, no letter typed); otherwise it waits until that is safe, on a later visit or when the app comes back to the foreground. A new version also takes over once the last tab of the old one closes. Schedule eras keep today's word the same across releases, but as a safety net the saved game records its puzzle number (`day`), and `getGame` keeps a started puzzle's word for the rest of that day, in each mode.
+
+- Never rename `service-worker.js`: browsers look for new versions at that address.
+- The precache list is every file of the build, so new chunks (such as the definitions) are cached with no change here.
+- `src/lib/precache.ts` refuses empty files, error statuses and an `index.html` that doesn't load the new version's `main.js` and `main.css`, which fails the new version's installation. GitHub Pages once served empty files after a deployment, and a cached empty `index.html` would keep the game blank; while the CDN catches up it can also serve the previous release's `index.html`, whose bundles the new version doesn't cache. The previous version keeps serving, and the browser tries again on a later visit.
+- Switching to an untouched board retries a version held back by a started game in the other mode.
+- A version asked to take over that hasn't done so within 10 seconds is asked again, and a newer waiting version replaces it.
+- Every address on the site without a file extension gets the cached game, so a new page needs an address ending in a file name (such as `help.html`), or an entry in the `NavigationRoute` denylist.
+- If a release crashes the game before `serviceWorker.ts` runs, nothing asks the fixed version to take over, so it waits until every tab of the game closes, which on a Home Screen app can take days. Use the switch-off below for a release like that.
+- A player still on an old version shows it in Settings; the `main_js` attribute in Firebase Performance shows how many loads came from the worker.
+- `npm start` doesn't register it. To try it, serve `build/` on localhost, for example `python3 -m http.server -d build`, and use Chrome DevTools → Application → Service workers.
+- **To switch it off** after a bad release: delete `src/service-worker.ts`, put the code below in `public/service-worker.js`, then `npm run pack` and push. Each player's browser installs it on their next visit; it deletes the cache, removes itself and reloads the page, which then loads from the network as before.
+
+```js
+self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+      .then(() => self.registration.unregister())
+      .then(() => self.clients.matchAll())
+      .then((clients) => clients.forEach((client) => client.navigate(client.url)))
+  )
+})
+```
 
 ## Adding New Words
 
