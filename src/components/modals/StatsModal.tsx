@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import classnames from 'classnames'
 import { StatBar } from '../stats/StatBar'
 import { Histogram } from '../stats/Histogram'
@@ -9,11 +10,11 @@ import {
   copyStatus,
   canShareNatively,
 } from '../../lib/share'
-import { Game } from '../../lib/words'
+import { Game, isFinishedToday, Mode, MODES } from '../../lib/words'
 import { useDefinition } from '../../lib/definitions'
 import { BaseModal } from './BaseModal'
 import { XIcon } from '../icons/XIcon'
-import { ShareIcon } from '@heroicons/react/outline'
+import { ChevronRightIcon, ShareIcon } from '@heroicons/react/outline'
 import { CommunityLinks } from '../links/CommunityLinks'
 import {
   GAME_TITLE,
@@ -21,6 +22,7 @@ import {
   GUESS_DISTRIBUTION_TEXT,
   NEW_WORD_TEXT,
   ANSWER_TEXT,
+  OTHER_MODE_TEXT,
   X_TEXT,
   SHARE_TEXT,
 } from '../../constants/strings'
@@ -33,6 +35,7 @@ type Props = {
   gameStats: GameStats
   isGameLost: boolean
   isGameWon: boolean
+  onModeChange: (mode: Mode) => void
   handleCopy: () => void
 }
 
@@ -79,6 +82,33 @@ const WordCard = ({
   )
 }
 
+// Opens the other mode while its word of the day isn't finished.
+const OtherModeLink = ({
+  mode,
+  onModeChange,
+}: {
+  mode: Mode
+  onModeChange: (mode: Mode) => void
+}) => {
+  // Read each time the popup opens.
+  const [otherMode] = useState(() =>
+    MODES.find((other) => other !== mode && !isFinishedToday(other))
+  )
+  if (!otherMode) {
+    return null
+  }
+  return (
+    <button
+      type="button"
+      className="-mb-3 px-3 py-3 inline-flex items-center rounded-md text-sm font-medium text-blue-600 dark:text-blue-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      onClick={() => onModeChange(otherMode)}
+    >
+      {OTHER_MODE_TEXT(otherMode)}
+      <ChevronRightIcon className="ml-1 h-4 w-4" aria-hidden="true" />
+    </button>
+  )
+}
+
 export const StatsModal = ({
   game,
   isOpen,
@@ -87,6 +117,7 @@ export const StatsModal = ({
   gameStats,
   isGameLost,
   isGameWon,
+  onModeChange,
   handleCopy,
 }: Props) => {
   const isGameOver = isGameLost || isGameWon
@@ -167,6 +198,7 @@ export const StatsModal = ({
           date={game.tomorrow}
         />
       </p>
+      <OtherModeLink mode={game.mode} onModeChange={onModeChange} />
 
       {personalStats}
       <CommunityLinks />

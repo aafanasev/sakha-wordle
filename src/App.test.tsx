@@ -4,10 +4,15 @@ import App from './App'
 import {
   GAME_TITLE,
   MODE_OPTION_TEXT,
+  OTHER_MODE_TEXT,
   VIBRATION_TEXT,
   WIN_MESSAGES,
 } from './constants/strings'
-import { ALERT_TIME_MS, REVEAL_TIME_MS } from './constants/settings'
+import {
+  ALERT_TIME_MS,
+  MAX_CHALLENGES,
+  REVEAL_TIME_MS,
+} from './constants/settings'
 import { WORDS_5 } from './constants/wordlist5'
 import { VALID_GUESSES_5 } from './constants/validGuesses5'
 import { WORDS_6 } from './constants/wordlist6'
@@ -305,6 +310,65 @@ describe('the win message', () => {
     })
     expect(isWinMessageShown()).toBe(false)
     expect(isResultShown(6)).toBe(true)
+  })
+})
+
+describe('the link to the other mode on the result screen', () => {
+  const saveGuesses = (mode: Mode, guesses: string[], day?: number) =>
+    localStorage.setItem(
+      mode === 5 ? 'gameState' : `gameState${mode}`,
+      JSON.stringify({ guesses, solution: getWordOfDay(mode).solution, day })
+    )
+  const link = (mode: Mode) => screen.queryByText(OTHER_MODE_TEXT(mode))
+  const wrongWord = 'ъъъъъъ'
+
+  beforeEach(() => {
+    localStorage.clear()
+    window.history.replaceState(null, '', '/')
+  })
+
+  afterEach(() => {
+    localStorage.clear()
+    window.history.replaceState(null, '', '/')
+  })
+
+  test.each<[Mode, Mode, string]>([
+    [5, 6, '/'],
+    [6, 5, '/#6'],
+  ])('leads from %s letters to %s', (mode, other, url) => {
+    saveWonGame(mode)
+    window.history.replaceState(null, '', url)
+    render(<App />)
+
+    fireEvent.click(link(other)!)
+    expect(screen.getByTitle(MODE_OPTION_TEXT(other))).toBeChecked()
+    expect(isResultShown(mode)).toBe(false)
+  })
+
+  test('shows while the other game is started but not finished', () => {
+    saveWonGame(5)
+    saveGuesses(6, [wrongWord])
+    render(<App />)
+    expect(link(6)).toBeInTheDocument()
+  })
+
+  test('shows when the other game was finished on another day', () => {
+    saveWonGame(5)
+    const { solution, solutionIndex } = getWordOfDay(6)
+    saveGuesses(6, [solution], solutionIndex - 1)
+    render(<App />)
+    expect(link(6)).toBeInTheDocument()
+  })
+
+  test.each([
+    ['won', () => [getWordOfDay(6).solution]],
+    ['lost', () => Array(MAX_CHALLENGES).fill(wrongWord)],
+  ])('is gone once the other game is %s', (_, guesses) => {
+    saveWonGame(5)
+    saveGuesses(6, guesses())
+    render(<App />)
+    expect(isResultShown(5)).toBe(true)
+    expect(link(6)).toBeNull()
   })
 })
 

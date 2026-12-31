@@ -2,6 +2,7 @@ import { SCHEDULE_5, WORDS_5 } from '../constants/wordlist5'
 import { VALID_GUESSES_5 } from '../constants/validGuesses5'
 import { SCHEDULE_6, WORDS_6 } from '../constants/wordlist6'
 import { VALID_GUESSES_6 } from '../constants/validGuesses6'
+import { MAX_CHALLENGES } from '../constants/settings'
 import { loadGameStateFromLocalStorage, StoredGameState } from './localStorage'
 
 // The number of letters of the day's word. Each mode has its own word of
@@ -153,6 +154,22 @@ export const getGame = (mode: Mode, now = Date.now()): Game => {
     isWordInWordList: (word) => wordSet.has(word.toLowerCase()),
     isWinningWord: (word) => word === solution,
   }
+}
+
+// The guesses saved for a game's word of the day.
+export const loadGuesses = ({ mode, solution, solutionIndex }: Game) => {
+  const loaded = loadGameStateFromLocalStorage(mode)
+  // A state saved on another day can have the same word, now that the
+  // list has wrapped around; states saved before `day` was added have none.
+  const isToday = loaded?.day === undefined || loaded.day === solutionIndex
+  return loaded?.solution === solution && isToday ? loaded.guesses : []
+}
+
+// Whether today's word of a mode has been guessed, or its guesses used up.
+export const isFinishedToday = (mode: Mode) => {
+  const game = getGame(mode)
+  const guesses = loadGuesses(game)
+  return guesses.includes(game.solution) || guesses.length === MAX_CHALLENGES
 }
 
 export const parseMode = (value: string | null | undefined) =>
