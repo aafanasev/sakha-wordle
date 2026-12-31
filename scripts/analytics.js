@@ -16,7 +16,7 @@ const root = path.resolve(__dirname, '..')
 const MIN_PLAYERS = 3
 // Of each kind: in the dictionary, and not in it.
 const MAX_WORDS = 40
-const SKIPPED_FILE = '.claude/skills/weekly-words/skipped.txt'
+const SKIPPED_FILE = 'scripts/skippedWords.txt'
 
 const report = async (event, dimensions, metric, startDate) => {
   const response = await fetch(
@@ -110,6 +110,7 @@ const words = async () => {
       ...found.slice(0, MAX_WORDS),
       '# Not in the dictionary',
       ...missing.slice(0, MAX_WORDS),
+      '',
     ].join('\n\n')
   )
 }
