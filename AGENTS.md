@@ -90,7 +90,7 @@ For pull requests that change the build, `.github/workflows/bundle-size.yml` bui
 
 `scripts/analytics.js` reads Google Analytics through its official API, with no dependencies. It runs in GitHub Actions, where `google-github-actions/auth` signs in to Google with short-lived access, so no key is stored: Google trusts this repository's workflows to act as `analytics-reader@wordle-9c4d8.iam.gserviceaccount.com`, which can only view the Analytics property. Start either workflow with "Run workflow" in the Actions tab:
 - `.github/workflows/load-time.yml` prints how long the game took to open in each of the last weeks, from the `app_start` event. `seconds` and `main_js` are custom dimensions in Analytics; a new event parameter needs one too before the API can read it.
-- `.github/workflows/weekly-words.yml` fetches last week's rejected words, looks them up in the dictionary files kept in the Git history, and Claude adds the good ones in one PR (skill `weekly-words`). `.claude/skills/weekly-words/skipped.txt` lists the words already turned down or shown to the owner, so they don't come back.
+- `.github/workflows/weekly-words.yml` fetches last week's rejected words, looks them up in the dictionary files kept in the Git history, and Claude adds the good ones in one PR (skill `weekly-words`). `scripts/skippedWords.txt` lists the words already turned down or shown to the owner, so they don't come back.
 
 The repository is public, and so are the workflows' logs: print only counts and totals, never the words players typed.
 

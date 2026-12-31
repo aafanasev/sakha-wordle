@@ -84,7 +84,7 @@ jobs:
           fi
           jq -r '.pr_url // "No PR this week.", "", .summary' <<< "$RESULT" >> "$GITHUB_STEP_SUMMARY"
           undecided=$(sed -n 's/^## \([^ ]*\) .*/\1/p' words/words.md | while read -r word; do
-            grep -qE "^( *'$word',.*|$word)$" src/constants/validGuesses[56].ts .claude/skills/weekly-words/skipped.txt || echo "$word"
+            grep -qE "^( *'$word',.*|$word)$" src/constants/validGuesses[56].ts scripts/skippedWords.txt || echo "$word"
           done | wc -l)
           if [ "$undecided" != 0 ]; then
             echo "::error::Claude neither added nor skipped $undecided words."
