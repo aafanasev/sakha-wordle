@@ -1,9 +1,14 @@
+import { log } from './analytics'
+
 // Load timings from real players, sent to Firebase Performance Monitoring
 // (Performance in the Firebase console). Its page load trace records LCP, INP,
 // CLS and FCP on its own, but can't be split by anything of ours. The app_start
 // trace adds the time until the board is rendered, split by how main.js was
 // fetched (by the service worker, or by the browser itself) and by whether the
 // player has opened the game before.
+//
+// Firebase has no way to export these, so Analytics gets the time and how main.js
+// was fetched too, in an app_start event that scripts/analytics.js reads.
 
 // Only the live site reports, so that development doesn't mix into the numbers.
 const PRODUCTION_HOSTNAME = 'wordle.afanasev.net'
@@ -62,6 +67,11 @@ export const reportLoadTimings = (returning: boolean) => {
     if (!navigator.onLine) {
       return
     }
+    const mainJs = servedByWorker ? 'worker' : getScriptSource(findMainScript())
+    log('app_start', {
+      seconds: (renderedAt / 1000).toFixed(1),
+      main_js: mainJs,
+    })
     Promise.all([import('firebase/performance'), import('./firebase')])
       .then(([{ getPerformance, trace }, { firebaseApp }]) => {
         const perf = getPerformance(firebaseApp)
@@ -69,9 +79,7 @@ export const reportLoadTimings = (returning: boolean) => {
           performance.timeOrigin || Date.now() - performance.now()
         trace(perf, 'app_start').record(navigationStart, renderedAt, {
           attributes: {
-            main_js: servedByWorker
-              ? 'worker'
-              : getScriptSource(findMainScript()),
+            main_js: mainJs,
             returning: returning ? 'yes' : 'no',
           },
         })
