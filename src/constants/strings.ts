@@ -21,6 +21,8 @@ export const DELETE_TEXT = 'Сот'
 export const STATISTICS_TITLE = 'Ахсаан'
 export const GUESS_DISTRIBUTION_TEXT = 'Таайыы'
 export const NEW_WORD_TEXT = 'Аныгыс тылга диэри'
+export const OTHER_MODE_TEXT = (letters: number) =>
+  `Аны ${letters} буукубалааҕы таай`
 export const ANSWER_TEXT = 'Сөп эппиэт'
 export const X_TEXT = 'X.com'
 export const VK_TEXT = 'ВКонтакте'

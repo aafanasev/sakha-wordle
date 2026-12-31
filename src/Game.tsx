@@ -26,15 +26,11 @@ import {
   REVEAL_TIME_MS,
 } from './constants/settings'
 import { log } from './lib/analytics'
-import { getGame, Mode } from './lib/words'
+import { getGame, loadGuesses, Mode } from './lib/words'
 import { noteBoard, noteInput } from './lib/serviceWorker'
 import { loadDefinitions } from './lib/definitions'
 import { addStatsForCompletedGame, loadStats } from './lib/stats'
-import {
-  hasSavedData,
-  loadGameStateFromLocalStorage,
-  saveGameStateToLocalStorage,
-} from './lib/localStorage'
+import { hasSavedData, saveGameStateToLocalStorage } from './lib/localStorage'
 import { useWakeLock } from './hooks/useWakeLock'
 
 type Props = {
@@ -65,14 +61,7 @@ export const Game = ({
   const { solution, wordLength } = game
 
   // The saved game of today's word, read once when the board opens.
-  const [savedGuesses] = useState<string[]>(() => {
-    const loaded = loadGameStateFromLocalStorage(mode)
-    // A state saved on another day can have the same word, now that the
-    // list has wrapped around; states saved before `day` was added have none.
-    const isToday =
-      loaded?.day === undefined || loaded.day === game.solutionIndex
-    return loaded?.solution === solution && isToday ? loaded.guesses : []
-  })
+  const [savedGuesses] = useState(() => loadGuesses(game))
   // A game finished before the board opened (a reload, or a switch of mode)
   // opens its statistics at once: the messages are for the last guess.
   const wasWonOnOpen = savedGuesses.includes(solution)
@@ -289,6 +278,7 @@ export const Game = ({
         gameStats={stats}
         isGameLost={isGameLost}
         isGameWon={isGameWon}
+        onModeChange={onModeChange}
         handleCopy={() => {
           setSuccessAlert(GAME_COPIED_MESSAGE)
           return setTimeout(() => setSuccessAlert(''), ALERT_TIME_MS)

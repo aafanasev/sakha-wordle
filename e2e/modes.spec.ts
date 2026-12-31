@@ -16,6 +16,7 @@ import {
 } from './game'
 import { Page } from '@playwright/test'
 import { Mode } from '../src/lib/words'
+import { OTHER_MODE_TEXT } from '../src/constants/strings'
 
 const expectEmptyBoard = async (page: Page, mode: Mode) => {
   await expect(cells(rows(page).first())).toHaveCount(mode)
@@ -109,6 +110,22 @@ test('keeps each mode’s statistics apart', async ({ page }) => {
   await modeRadio(page, 5).click()
   await expect(statsDialog(page, 5)).toBeVisible()
   expect(await storedStats(page, 5)).toMatchObject({ totalGames: 1 })
+})
+
+test('goes on to the other mode from the result screen', async ({ page }) => {
+  await openGame(page, 5)
+  await guess(page, 5, solutionOf(5))
+  const link = (mode: Mode) =>
+    statsDialog(page, mode === 5 ? 6 : 5).getByRole('button', {
+      name: OTHER_MODE_TEXT(mode),
+    })
+  await link(6).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(modeRadio(page, 6)).toBeChecked()
+
+  await guess(page, 6, solutionOf(6))
+  await expect(statsDialog(page, 6)).toBeVisible()
+  await expect(link(5)).toHaveCount(0)
 })
 
 test('locks the switch while a row turns over', async ({ page }) => {
