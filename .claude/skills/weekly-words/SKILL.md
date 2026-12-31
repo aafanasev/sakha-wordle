@@ -15,7 +15,7 @@ websites.
 Decide on every word under "In the dictionary":
 - **Add** it to the end of `VALID_GUESSES_5` or `VALID_GUESSES_6`, by its length, if it isn't
   a verb. Add spelling variants of words already in the lists, and Russian loanwords in Sakha
-  spelling. As the other lines do, follow the word with its Russian meaning in a comment.
+  spelling. Add the word alone, with no comment.
 - **Skip** it if it is a verb, only part of a set phrase, a person's name, an abbreviation, a
   vulgar word, or a Russian word in Russian spelling. Add it to `scripts/skippedWords.txt`,
   one word per line.
@@ -36,10 +36,11 @@ Then:
    from this branch with `gh pr edit --body-file words/pr.md`. Never merge it.
 
 In the PR, in English, give:
-- the words added, 5 and 6 letters apart, each with its meaning in English
+- the words added, 5 and 6 letters apart, each with its definition copied from the file. Don't
+  translate definitions: the owner reads Yakut, and translations have been wrong.
 - up to 10 of them that would make good answers: common nouns most players know, not
-  loanwords and not variants of an existing answer. Quote each one's definition from the
-  file. Say that they are only guesses until the owner picks them.
+  loanwords and not variants of an existing answer. Say that they are only guesses until the
+  owner picks them.
 - the words skipped, with the reason. The dictionary files keep only a word's first entry,
   so one listed as a verb can be a noun too: say so where you think it is.
 - every word not in the dictionary, for the owner to review, those that look like real words
