@@ -1,0 +1,92 @@
+name: Weekly words
+
+# Fetches the words players tried last week and the game rejected, and has Claude add the
+# good ones in one PR. The instructions are in .claude/skills/weekly-words.
+on:
+  schedule:
+    # Mondays at 9:07 AM in Seattle. Runs set for the full hour are often delayed.
+    - cron: '7 9 * * 1'
+      timezone: America/Los_Angeles
+  workflow_dispatch:
+
+concurrency: weekly-words
+
+jobs:
+  words:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BRANCH: claude/words-${{ github.run_number }}
+      # Claude's commands stop after 2 minutes by default, too soon for a build.
+      BASH_DEFAULT_TIMEOUT_MS: 1200000
+      BASH_MAX_TIMEOUT_MS: 1200000
+    # For this job's own steps. Claude works with the Claude app's token, because GitHub
+    # doesn't start CI for a PR opened with the job's token.
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # A PR still open from an earlier week gets the new words too.
+      - name: Switch to the branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          open=$(gh pr list --json headRefName --jq '[.[].headRefName | select(startswith("claude/words-"))][0] // ""')
+          if [ -n "$open" ]; then git switch "$open"; else git switch -c "$BRANCH"; fi
+          echo words/ >> .git/info/exclude
+
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/285159166515/locations/global/workloadIdentityPools/github/providers/sakha-wordle
+          service_account: analytics-reader@wordle-9c4d8.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/analytics.readonly
+          create_credentials_file: false
+
+      - name: Fetch the rejected words
+        env:
+          GOOGLE_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: node scripts/analytics.js words
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - id: claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # GitHub runs a schedule as whoever last changed it, which can be Claude.
+          allowed_bots: claude
+          prompt: /weekly-words
+          claude_args: >-
+            --max-turns 80
+            --allowedTools "Read,Grep,Glob,Edit,Write,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin claude/words-*),Bash(git push -u origin claude/words-*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr create:*),Bash(gh pr edit:*),Bash(npm run lint),Bash(npm run fix),Bash(npm run build),Bash(npm test:*),Bash(CI=true npm test:*)"
+            --disallowedTools "Bash(gh pr merge:*)"
+            --json-schema '{"type":"object","properties":{"pr_url":{"type":"string"},"summary":{"type":"string"}},"required":["summary"]}'
+
+      - name: Write the summary and check that every word was decided
+        env:
+          RESULT: ${{ steps.claude.outputs.structured_output }}
+        run: |
+          if [ -z "$RESULT" ]; then
+            echo "::error::Claude gave no result. See the log of the step above."
+            exit 1
+          fi
+          jq -r '.pr_url // "No PR this week.", "", .summary' <<< "$RESULT" >> "$GITHUB_STEP_SUMMARY"
+          undecided=$(sed -n 's/^## \([^ ]*\) .*/\1/p' words/words.md | while read -r word; do
+            grep -qE "^( *'$word',.*|$word)$" src/constants/validGuesses[56].ts .claude/skills/weekly-words/skipped.txt || echo "$word"
+          done | wc -l)
+          if [ "$undecided" != 0 ]; then
+            echo "::error::Claude neither added nor skipped $undecided words."
+            exit 1
+          fi

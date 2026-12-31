@@ -64,7 +64,7 @@ For pull requests that change the build, `.github/workflows/bundle-size.yml` bui
 - `src/lib/statuses.ts` — `getGuessStatuses(guess, solution)` / `getStatuses(guesses, solution)` compute per-character `CharStatus` (`absent` | `present` | `correct`)
 - `src/lib/stats.ts` + `src/lib/localStorage.ts` — persistence of game state and statistics in `localStorage`
 - `src/lib/analytics.ts` — Firebase Analytics wrapper (`log(eventName, params?)`). The `page_view` of each visit sets the user property `display_mode`, which Google Analytics keeps for the player's later events: `standalone` when the game was opened from a Home Screen icon, `browser` otherwise
-- `src/lib/performance.ts` — real players' load timings for Firebase Performance Monitoring, sent from the live site only; the `app_start` trace's `main_js` attribute says how `main.js` was fetched (`worker`, `cache`, `revalidated`, `network`)
+- `src/lib/performance.ts` — real players' load timings for Firebase Performance Monitoring, sent from the live site only, and to Analytics as the `app_start` event (`seconds`, `main_js`); the `app_start` trace's `main_js` attribute says how `main.js` was fetched (`worker`, `cache`, `revalidated`, `network`)
 - `src/constants/settings.ts` — game constants (`MAX_CHALLENGES=6`, timing values); the word length is the mode
 - `src/constants/strings.ts` — all UI strings in Yakut; edit here for any copy changes
 
@@ -85,6 +85,14 @@ For pull requests that change the build, `.github/workflows/bundle-size.yml` bui
 **Version:** `version` in `package.json`, shown at the bottom of the Settings popup (`.env` passes it to the build as `REACT_APP_VERSION`). `npm run pack` raises the minor number, so every release has its own: commit `package.json` and `package-lock.json` together with `docs/`. When a change to `docs/` reaches `main`, `.github/workflows/release.yml` tags the commit `v<version>` and publishes a GitHub release listing the PRs merged since the last one. It fails if that version already has a release.
 
 `.github/workflows/live.yml` runs `scripts/live.js` after each Pages deployment and daily: it fetches every file of `docs/` from the live site and fails unless each one is served byte for byte as committed. A deployment once reported success but served some files empty, `index.html` among them, and the site loaded as a blank page; re-running the `pages-build-deployment` workflow publishes the files again. `--wait 15` retries for 15 minutes, since the CDN can serve the previous files for up to 10 minutes after a deployment. In Claude's cloud sessions, run it with `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` so `fetch` goes through the proxy.
+
+## Analytics data
+
+`scripts/analytics.js` reads Google Analytics through its official API, with no dependencies. It runs in GitHub Actions, where `google-github-actions/auth` signs in to Google with short-lived access, so no key is stored: Google trusts this repository's workflows to act as `analytics-reader@wordle-9c4d8.iam.gserviceaccount.com`, which can only view the Analytics property. Start either workflow with "Run workflow" in the Actions tab:
+- `.github/workflows/load-time.yml` prints how long the game took to open in each of the last weeks, from the `app_start` event. `seconds` and `main_js` are custom dimensions in Analytics; a new event parameter needs one too before the API can read it.
+- `.github/workflows/weekly-words.yml` fetches last week's rejected words, looks them up in the dictionary files kept in the Git history, and Claude adds the good ones in one PR (skill `weekly-words`). `.claude/skills/weekly-words/skipped.txt` lists the words already turned down or shown to the owner, so they don't come back.
+
+The repository is public, and so are the workflows' logs: print only counts and totals, never the words players typed.
 
 ## Service worker
 
@@ -124,6 +132,8 @@ The daily word comes from `SCHEDULE_5` (or `SCHEDULE_6`), a list of eras `{ from
 - **Never insert, remove or reorder answers, and never change an era that has begun.** Either changes the words of past days, and of today for players who already started.
 - Unit tests in `src/lib/words.test.ts` check the eras and keep the words of some past days fixed.
 
+To look a word up, use the explanatory dictionary's 5- and 6-letter headwords, with their part of speech and definition, which were removed from the repository: `git show 9cd27f4^:data/5LetterWords.ts` and `6LetterWords.ts`. Don't use dictionary websites. Leave a word that isn't there to the owner.
+
 Before eras, the daily word was `WORDS_5[day % WORDS_5.length]`, and the 5-letter list had already been played through 6 times, so appending one word changed today's word and every later one.
 
 ## Browser support
@@ -142,6 +152,7 @@ Issues and PRs go through these steps. The instructions for each are in `.claude
 | Plan | `plan` label, then `/plan <feedback>` comments on the issue | `plan-issue` |
 | Implement | `implement` label | `implement-issue` |
 | Review | a push to a PR that isn't a draft | `review-pr` |
+| Add words | Mondays at 9 AM in Seattle, or "Run workflow" in the Actions tab | `weekly-words` |
 | Learn | Mondays at 3 PM in Seattle, or "Run workflow" in the Actions tab | `weekly-lessons` |
 
 ### All work
@@ -165,7 +176,7 @@ Small fixes and word updates skip this check.
 
 ### Unattended runs
 
-When nobody is in the conversation to answer (`weekly-lessons` may change `.claude/`, tests, lint rules and this file without an issue):
+When nobody is in the conversation to answer (`weekly-lessons` may change `.claude/`, tests, lint rules and this file without an issue, and `weekly-words` may add valid guesses and skipped words):
 - Don't wait for approval. If something essential is unclear, comment on the issue with the question and stop.
 - Run these before opening a PR: `npm run lint`, `CI=true npm test`, `npm run build`, then `npm run e2e -- --project=desktop-chromium`.
 - Never delete or weaken a test to make it pass. If a test is wrong, say why in the PR.

@@ -5,6 +5,10 @@ jest.mock('firebase/performance', () => ({
   getPerformance: () => ({}),
   trace: () => ({ record: mockRecord }),
 }))
+const mockLog = jest.fn()
+jest.mock('./analytics', () => ({
+  log: (...args: unknown[]) => mockLog(...args),
+}))
 jest.mock('./firebase', () => ({ firebaseApp: {} }))
 
 const entry = (transferSize: number | undefined, encodedBodySize: number) =>
@@ -36,6 +40,7 @@ describe('reportLoadTimings', () => {
 
   beforeEach(() => {
     mockRecord.mockClear()
+    mockLog.mockClear()
     online = jest.spyOn(navigator, 'onLine', 'get')
     performance.getEntriesByType = () => []
     Object.defineProperty(window, 'location', {
@@ -54,11 +59,17 @@ describe('reportLoadTimings', () => {
 
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
-  test('records the app_start trace when online', async () => {
+  test('records the app_start trace and event when online', async () => {
     online.mockReturnValue(true)
+    const now = jest.spyOn(performance, 'now').mockReturnValue(1234)
     reportLoadTimings(false)
     await settle()
+    now.mockRestore()
     expect(mockRecord).toHaveBeenCalledTimes(1)
+    expect(mockLog).toHaveBeenCalledWith('app_start', {
+      seconds: '1.2',
+      main_js: 'unknown',
+    })
   })
 
   test('skips Firebase when the game opens offline', async () => {
@@ -66,5 +77,6 @@ describe('reportLoadTimings', () => {
     reportLoadTimings(false)
     await settle()
     expect(mockRecord).not.toHaveBeenCalled()
+    expect(mockLog).not.toHaveBeenCalled()
   })
 })

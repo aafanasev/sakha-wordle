@@ -1,0 +1,25 @@
+name: Load time
+
+# Prints how long the game took to open for players in each of the last weeks.
+on: workflow_dispatch
+
+jobs:
+  load-time:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/285159166515/locations/global/workloadIdentityPools/github/providers/sakha-wordle
+          service_account: analytics-reader@wordle-9c4d8.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/analytics.readonly
+          create_credentials_file: false
+      - run: node scripts/analytics.js load-time
+        env:
+          GOOGLE_TOKEN: ${{ steps.auth.outputs.access_token }}
