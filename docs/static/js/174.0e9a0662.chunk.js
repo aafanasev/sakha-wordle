@@ -1,0 +1,3 @@
+/*! For license information please see 174.0e9a0662.chunk.js.LICENSE.txt */
+"use strict";(globalThis.webpackChunkgame=globalThis.webpackChunkgame||[]).push([[174],{174:(e,a,p)=>{p.r(a),p.d(a,{firebaseApp:()=>d,vapidKey:()=>r});var s=p(413);(0,s.KN)("firebase","13.5.0","app");const d=(0,s.ZF)({apiKey:"AIzaSyD1w0ATPH0CgN_PfNsrGC0xJozjByIFmYs",authDomain:"wordle-9c4d8.firebaseapp.com",projectId:"wordle-9c4d8",storageBucket:"wordle-9c4d8.appspot.com",messagingSenderId:"285159166515",appId:"1:285159166515:web:aeb87fea02f2ca23bb0946",measurementId:"G-M4KZDXWP95"}),r="BGFzh9Eje9HlQTnGzW3UsJ4OHhVjNhWAB-JvPq83hdSSMX6wxjMQY2PXafcWmrlIoa34O4O_e9bunxhzdkyQKg0"}}]);
+//# sourceMappingURL=174.0e9a0662.chunk.js.map
