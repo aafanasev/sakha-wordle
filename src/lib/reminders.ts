@@ -1,7 +1,7 @@
 import { getDisplayMode, log } from './analytics'
 
 // The daily reminder: a push notification that a Firebase campaign sends to
-// every player who turned it on in Settings, and src/service-worker.ts shows.
+// every player who turned it on, and src/service-worker.ts shows.
 
 const storageKey = 'reminders'
 

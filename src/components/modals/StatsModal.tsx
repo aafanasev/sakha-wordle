@@ -12,9 +12,19 @@ import {
 } from '../../lib/share'
 import { Game, isFinishedToday, Mode, MODES } from '../../lib/words'
 import { useDefinition } from '../../lib/definitions'
+import {
+  areRemindersOn,
+  getReminderSupport,
+  turnOnReminders,
+} from '../../lib/reminders'
 import { BaseModal } from './BaseModal'
 import { XIcon } from '../icons/XIcon'
-import { ChevronRightIcon, ShareIcon } from '@heroicons/react/outline'
+import {
+  BellIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  ShareIcon,
+} from '@heroicons/react/outline'
 import { CommunityLinks } from '../links/CommunityLinks'
 import {
   GAME_TITLE,
@@ -25,6 +35,8 @@ import {
   OTHER_MODE_TEXT,
   X_TEXT,
   SHARE_TEXT,
+  REMINDERS_TEXT,
+  REMINDERS_DESC,
 } from '../../constants/strings'
 
 type Props = {
@@ -105,6 +117,47 @@ const OtherModeLink = ({
     >
       {OTHER_MODE_TEXT(otherMode)}
       <ChevronRightIcon className="ml-1 h-4 w-4" aria-hidden="true" />
+    </button>
+  )
+}
+
+// Offers the daily reminder to winners who don't have it yet.
+const ReminderButton = () => {
+  // Read each time the popup opens.
+  const [wasOn] = useState(areRemindersOn)
+  const [isOn, setIsOn] = useState(false)
+  const [isChanging, setIsChanging] = useState(false)
+
+  if (wasOn || getReminderSupport() !== 'available') {
+    return null
+  }
+  if (isOn) {
+    return (
+      <p
+        role="status"
+        className="mt-3 py-2.5 flex items-center justify-center gap-2 text-sm font-medium text-green-600 dark:text-green-400"
+      >
+        <CheckIcon className="h-5 w-5" aria-hidden="true" />
+        {REMINDERS_DESC}
+      </p>
+    )
+  }
+
+  const handleClick = async () => {
+    setIsChanging(true)
+    setIsOn(await turnOnReminders())
+    setIsChanging(false)
+  }
+
+  return (
+    <button
+      type="button"
+      disabled={isChanging}
+      className="mt-3 w-full rounded-md border border-gray-300 dark:border-gray-600 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-medium text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      onClick={handleClick}
+    >
+      <BellIcon className="h-5 w-5" aria-hidden="true" />
+      {REMINDERS_TEXT}
     </button>
   )
 }
@@ -198,6 +251,7 @@ export const StatsModal = ({
           date={game.tomorrow}
         />
       </p>
+      {isGameWon && <ReminderButton />}
       <OtherModeLink mode={game.mode} onModeChange={onModeChange} />
 
       {personalStats}

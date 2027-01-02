@@ -128,7 +128,7 @@ self.addEventListener('activate', (event) => {
 
 A push notification at 08:00 in Yakutsk. There is no server: Firebase Cloud Messaging keeps the players who turned it on, and a recurring campaign in the Firebase console (Messaging) sends the text, so the time and the words change there without a release.
 
-- `src/lib/reminders.ts` turns it on and off in Settings, and on each visit renews the registration. `firebase/messaging` is a separate chunk that runs only for players who use reminders; the service worker caches it for everyone, like every chunk.
+- `src/lib/reminders.ts` turns it on and off in Settings, and on from the popup after a win (only for players who can turn it on and haven't). Each visit renews the registration. `firebase/messaging` is a separate chunk that runs only for players who use reminders; the service worker caches it for everyone, like every chunk.
 - `src/service-worker.ts` shows the notification, and a tap on it opens the game with `utm_source=reminder`, which tells these visits apart in Analytics.
 - `vapidKey` in `src/lib/firebase.ts` is the public half of the project's Web Push key pair. Never replace the pair: everyone who turned reminders on would stop getting them.
 - iPhones and iPads allow notifications only in a game opened from the Home Screen, on iOS 16.4 or later. In Safari the switch is disabled and says so; in browsers with no push it is hidden.
