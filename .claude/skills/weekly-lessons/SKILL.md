@@ -34,8 +34,8 @@ Act only on a mistake that:
 
 For each, make the strongest fix that fits, in this order:
 1. a test or lint rule that fails when it happens
-2. a change to the skill that let it through
-3. one line in `AGENTS.md`, with the reason
+2. a change to "Review checklist" in `AGENTS.md`, if the review let it through
+3. one line elsewhere in `AGENTS.md`, with the reason
 
 Don't add general advice a good engineer already knows. Remove rules the code has made
 outdated, so `AGENTS.md` doesn't only grow. Never relax a check, a permission or a rule
@@ -51,4 +51,5 @@ change nothing and say so.
 In `prs`, give every closed PR with its number and one line on what you found, or "nothing".
 The scheduled run fails if one is missing. Never say or imply that you read a PR you didn't:
 if you couldn't read one, its line must say so and why. If a fix needs a file you may not
-change, such as a workflow, describe it in the summary.
+change, such as a workflow or anything under `.claude/`, don't try to edit it: describe the
+fix in the summary.
