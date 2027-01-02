@@ -186,7 +186,7 @@ Small fixes and word updates skip this check.
 
 ### Unattended runs
 
-When nobody is in the conversation to answer (`weekly-lessons` may change `.claude/`, tests, lint rules and this file without an issue, and `weekly-words` may add valid guesses and skipped words):
+When nobody is in the conversation to answer (`weekly-lessons` may change tests, lint rules and this file without an issue, and `weekly-words` may add valid guesses and skipped words):
 - Don't wait for approval. If something essential is unclear, comment on the issue with the question and stop.
 - Run these before opening a PR: `npm run lint`, `CI=true npm test`, `npm run build`, then `npm run e2e -- --project=desktop-chromium`.
 - Never delete or weaken a test to make it pass. If a test is wrong, say why in the PR.
@@ -194,6 +194,18 @@ When nobody is in the conversation to answer (`weekly-lessons` may change `.clau
 - Don't write or reword Yakut text yourself. Ask the owner for the wording.
 - After 3 failed attempts at the same problem, open a draft PR that says what failed, and stop.
 - Never merge a PR or push to `main`.
+
+### Review checklist
+
+The `review-pr` skill checks these, in this order. The list is here rather than in the skill because `weekly-lessons` adds to it, and Claude Code refuses edits under `.claude/` in the workflows.
+
+1. Does it do what the issue or plan asks, and nothing unrelated?
+2. Bugs: wrong results, crashes, races, leaks, broken callers.
+3. Failure cases of code that loads, caches or waits for something: what happens when a file is empty, is an error page or comes from another release, when the player is offline, and when a step never finishes? The review passed PR #49 twice with bugs of this kind.
+4. Rules in this file that it breaks, and statements here that it makes wrong.
+5. Changed behaviour without a test, where a test is practical.
+6. Tests that were deleted or weakened without a stated reason.
+7. Changes to the answer lists in `src/constants/wordlist*.ts`: words only appended, a new era in `SCHEDULE_5` / `SCHEDULE_6` with the new total, dated after the release reaches the live site, no change to an era that has begun, and each new word's definition added to `definitions5.ts` / `definitions6.ts` (see "Adding New Words").
 
 ### Responding to review
 

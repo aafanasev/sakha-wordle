@@ -128,11 +128,18 @@ jobs:
             exit 1
           fi
 
-      # A refused command can hide something from Claude, and the log only counts them.
-      - name: List the commands Claude was refused
+      # A refused command can hide something from Claude, and the log only counts them. A
+      # refused edit loses a lesson, so it fails the run.
+      - name: List what Claude was refused
         if: always() && steps.learn.outputs.execution_file != ''
         env:
           LOG: ${{ steps.learn.outputs.execution_file }}
         run: |
           jq -r '.[] | select(.type == "result") | .permission_denials[]?
             | "\(.tool_name): \(.tool_input | .command // .file_path // tojson | gsub("\\s+"; " "))"' "$LOG"
+          edits=$(jq -r '[.[] | select(.type == "result") | .permission_denials[]?
+            | select(.tool_name == "Edit" or .tool_name == "Write") | .tool_input.file_path] | unique | join(", ")' "$LOG")
+          if [ -n "$edits" ]; then
+            echo "::error::Claude was refused an edit to: $edits. The summary may describe a lesson that wasn't saved."
+            exit 1
+          fi
