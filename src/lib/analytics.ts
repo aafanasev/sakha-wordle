@@ -14,7 +14,7 @@ const pageLoaded = new Promise<void>((resolve) => {
 
 // How the game was opened: from an icon on the Home Screen (standalone) or in a
 // browser tab. iOS has navigator.standalone; other browsers match the media query.
-const getDisplayMode = () =>
+export const getDisplayMode = () =>
   (navigator as { standalone?: boolean }).standalone ||
   window.matchMedia('(display-mode: standalone)').matches
     ? 'standalone'

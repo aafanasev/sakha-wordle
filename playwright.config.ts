@@ -23,10 +23,17 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   projects: [
-    { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] } },
+    // The full Chromium: the smaller headless build refuses notifications.
+    {
+      name: 'desktop-chromium',
+      use: { ...devices['Desktop Chrome'], channel: 'chromium' },
+    },
     { name: 'desktop-firefox', use: { ...devices['Desktop Firefox'] } },
     { name: 'desktop-webkit', use: { ...devices['Desktop Safari'] } },
-    { name: 'mobile-android', use: { ...devices['Pixel 7'] } },
+    {
+      name: 'mobile-android',
+      use: { ...devices['Pixel 7'], channel: 'chromium' },
+    },
     { name: 'mobile-ios', use: { ...devices['iPhone 14'] } },
     // The narrowest phone in use: the 6-letter row and the keyboard must fit.
     { name: 'mobile-ios-small', use: { ...devices['iPhone SE (3rd gen)'] } },
