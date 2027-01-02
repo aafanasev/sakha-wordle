@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { REMINDERS_DESC, REMINDERS_TEXT } from '../../constants/strings'
+import { REMINDERS_TEXT } from '../../constants/strings'
 import { getGame } from '../../lib/words'
 import {
   areRemindersOn,
@@ -56,8 +56,7 @@ test('a winner can turn on the daily reminder', async () => {
   mockTurnOn.mockResolvedValue(true)
   open()
   fireEvent.click(button()!)
-  expect(await screen.findByText(REMINDERS_DESC)).toBeInTheDocument()
-  expect(button()).toBeNull()
+  await waitFor(() => expect(button()).toHaveAttribute('aria-pressed', 'true'))
 })
 
 test('the reminder button stays when turning it on fails', async () => {
@@ -66,6 +65,7 @@ test('the reminder button stays when turning it on fails', async () => {
   fireEvent.click(button()!)
   expect(button()).toBeDisabled()
   await waitFor(() => expect(button()).toBeEnabled())
+  expect(button()).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('no reminder button after a loss', () => {

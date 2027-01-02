@@ -19,12 +19,8 @@ import {
 } from '../../lib/reminders'
 import { BaseModal } from './BaseModal'
 import { XIcon } from '../icons/XIcon'
-import {
-  BellIcon,
-  CheckIcon,
-  ChevronRightIcon,
-  ShareIcon,
-} from '@heroicons/react/outline'
+import { BellIcon, ChevronRightIcon, ShareIcon } from '@heroicons/react/outline'
+import { BellIcon as BellSolidIcon } from '@heroicons/react/solid'
 import { CommunityLinks } from '../links/CommunityLinks'
 import {
   GAME_TITLE,
@@ -36,7 +32,6 @@ import {
   X_TEXT,
   SHARE_TEXT,
   REMINDERS_TEXT,
-  REMINDERS_DESC,
 } from '../../constants/strings'
 
 type Props = {
@@ -131,33 +126,30 @@ const ReminderButton = () => {
   if (wasOn || getReminderSupport() !== 'available') {
     return null
   }
-  if (isOn) {
-    return (
-      <p
-        role="status"
-        className="mt-3 py-2.5 flex items-center justify-center gap-2 text-sm font-medium text-green-600 dark:text-green-400"
-      >
-        <CheckIcon className="h-5 w-5" aria-hidden="true" />
-        {REMINDERS_DESC}
-      </p>
-    )
-  }
-
   const handleClick = async () => {
     setIsChanging(true)
     setIsOn(await turnOnReminders())
     setIsChanging(false)
   }
 
+  const Icon = isOn ? BellSolidIcon : BellIcon
   return (
     <button
       type="button"
-      disabled={isChanging}
-      className="mt-3 w-full rounded-md border border-gray-300 dark:border-gray-600 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-medium text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      aria-label={REMINDERS_TEXT}
+      title={REMINDERS_TEXT}
+      aria-pressed={isOn}
+      disabled={isOn || isChanging}
+      className={classnames(
+        'p-3 -my-3 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
+        isOn
+          ? 'text-green-600 dark:text-green-400'
+          : 'text-blue-600 dark:text-blue-300',
+        isChanging && 'opacity-50'
+      )}
       onClick={handleClick}
     >
-      <BellIcon className="h-5 w-5" aria-hidden="true" />
-      {REMINDERS_TEXT}
+      <Icon className="h-5 w-5" aria-hidden="true" />
     </button>
   )
 }
@@ -244,14 +236,16 @@ export const StatsModal = ({
         </button>
       </div>
 
-      <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-        {NEW_WORD_TEXT}{' '}
-        <Countdown
-          className="font-medium tabular-nums text-gray-900 dark:text-gray-100"
-          date={game.tomorrow}
-        />
-      </p>
-      {isGameWon && <ReminderButton />}
+      <div className="mt-3 flex items-center justify-center text-sm text-gray-500 dark:text-gray-400">
+        <p>
+          {NEW_WORD_TEXT}{' '}
+          <Countdown
+            className="font-medium tabular-nums text-gray-900 dark:text-gray-100"
+            date={game.tomorrow}
+          />
+        </p>
+        {isGameWon && <ReminderButton />}
+      </div>
       <OtherModeLink mode={game.mode} onModeChange={onModeChange} />
 
       {personalStats}
