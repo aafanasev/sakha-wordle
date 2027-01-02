@@ -12,9 +12,15 @@ import {
 } from '../../lib/share'
 import { Game, isFinishedToday, Mode, MODES } from '../../lib/words'
 import { useDefinition } from '../../lib/definitions'
+import {
+  areRemindersOn,
+  getReminderSupport,
+  turnOnReminders,
+} from '../../lib/reminders'
 import { BaseModal } from './BaseModal'
 import { XIcon } from '../icons/XIcon'
-import { ChevronRightIcon, ShareIcon } from '@heroicons/react/outline'
+import { BellIcon, ChevronRightIcon, ShareIcon } from '@heroicons/react/outline'
+import { BellIcon as BellSolidIcon } from '@heroicons/react/solid'
 import { CommunityLinks } from '../links/CommunityLinks'
 import {
   GAME_TITLE,
@@ -25,6 +31,7 @@ import {
   OTHER_MODE_TEXT,
   X_TEXT,
   SHARE_TEXT,
+  REMINDERS_TEXT,
 } from '../../constants/strings'
 
 type Props = {
@@ -105,6 +112,44 @@ const OtherModeLink = ({
     >
       {OTHER_MODE_TEXT(otherMode)}
       <ChevronRightIcon className="ml-1 h-4 w-4" aria-hidden="true" />
+    </button>
+  )
+}
+
+// Offers the daily reminder to winners who don't have it yet.
+const ReminderButton = () => {
+  // Read each time the popup opens.
+  const [wasOn] = useState(areRemindersOn)
+  const [isOn, setIsOn] = useState(false)
+  const [isChanging, setIsChanging] = useState(false)
+
+  if (wasOn || getReminderSupport() !== 'available') {
+    return null
+  }
+  const handleClick = async () => {
+    setIsChanging(true)
+    setIsOn(await turnOnReminders())
+    setIsChanging(false)
+  }
+
+  const Icon = isOn ? BellSolidIcon : BellIcon
+  return (
+    <button
+      type="button"
+      aria-label={REMINDERS_TEXT}
+      title={REMINDERS_TEXT}
+      aria-pressed={isOn}
+      disabled={isOn || isChanging}
+      className={classnames(
+        'p-3 -my-3 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
+        isOn
+          ? 'text-green-600 dark:text-green-400'
+          : 'text-blue-600 dark:text-blue-300',
+        isChanging && 'opacity-50'
+      )}
+      onClick={handleClick}
+    >
+      <Icon className="h-5 w-5" aria-hidden="true" />
     </button>
   )
 }
@@ -191,13 +236,16 @@ export const StatsModal = ({
         </button>
       </div>
 
-      <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-        {NEW_WORD_TEXT}{' '}
-        <Countdown
-          className="font-medium tabular-nums text-gray-900 dark:text-gray-100"
-          date={game.tomorrow}
-        />
-      </p>
+      <div className="mt-3 flex items-center justify-center text-sm text-gray-500 dark:text-gray-400">
+        <p>
+          {NEW_WORD_TEXT}{' '}
+          <Countdown
+            className="font-medium tabular-nums text-gray-900 dark:text-gray-100"
+            date={game.tomorrow}
+          />
+        </p>
+        {isGameWon && <ReminderButton />}
+      </div>
       <OtherModeLink mode={game.mode} onModeChange={onModeChange} />
 
       {personalStats}
